@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RouteReel — 4K Travel Map Video Generator</title>
+  <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js"></script>
   <style>
     :root {
       --bg: #0b0f17;
@@ -683,10 +684,10 @@
       const previewBox = document.getElementById("previewBox");
       const canvas = document.getElementById("liveCanvas");
 
-      btn.disabled = true; btn.textContent = "Preparing...";
+      btn.disabled = true; btn.textContent = "Generating...";
       progressWrap.style.display = "block";
       previewBox.style.display = "none";
-      canvas.style.display = "block";
+      canvas.style.display = "none";
       barFill.style.width = "3%";
       statusText.textContent = "Calculating route & curved arcs...";
 
@@ -766,197 +767,229 @@
         });
       });
 
-      // Setup MediaRecorder (+ optional audio)
-      const stream = canvas.captureStream(fps);
-      let audioCtx = null, audioEl = null;
-      const audioFile = document.getElementById("audioInput").files[0];
-      if (audioFile) {
-        try {
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          audioEl = new Audio(URL.createObjectURL(audioFile));
-          audioEl.loop = true;
-          const srcNode = audioCtx.createMediaElementSource(audioEl);
-          const destNode = audioCtx.createMediaStreamDestination();
-          srcNode.connect(destNode);
-          destNode.stream.getAudioTracks().forEach(t => stream.addTrack(t));
-          await audioEl.play();
-        } catch {}
-      }
-
-      const mimeType = pickMimeType();
-      const recorder = new MediaRecorder(stream, {
-        mimeType: mimeType || undefined,
-        videoBitsPerSecond: res === "4k" ? 18_000_000 : 8_000_000
-      });
-      const chunks = [];
-      recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-      const stopped = new Promise(resolve => { recorder.onstop = resolve; });
-
-      btn.textContent = "Recording...";
-      recorder.start();
-
+      // Helper to render a single frame at exact normalized time (0..totalMs)
+      let camX = legsData[0].camX, camY = legsData[0].camY, viewW = legsData[0].viewW;
       const totalLegMs = legsData.length * secPerLeg * 1000;
       const totalMs = totalLegMs + finaleSec * 1000;
-      let camX = legsData[0].camX, camY = legsData[0].camY, viewW = legsData[0].viewW;
-      const startTime = performance.now();
 
-      await new Promise((resolve) => {
-        function frameLoop(now) {
-          const elapsed = Math.max(0, now - startTime);
-          const inFinale = elapsed >= totalLegMs;
-          let curLeg = legsData[0], tLeg = 0, displayKm = 0, activeCount = 0;
+      function renderFrameAt(elapsedMs) {
+        const elapsed = Math.max(0, Math.min(totalMs, elapsedMs));
+        const inFinale = elapsed >= totalLegMs;
+        let curLeg = legsData[0], tLeg = 0, displayKm = 0, activeCount = 0;
 
-          if (!inFinale) {
-            const legIdx = Math.max(0, Math.min(legsData.length - 1, Math.floor(elapsed / (secPerLeg * 1000))));
-            const sub = (elapsed - legIdx * secPerLeg * 1000) / (secPerLeg * 1000);
-            tLeg = smoothstep(sub);
-            curLeg = legsData[legIdx];
-            camX += (curLeg.camX - camX) * 0.14;
-            camY += (curLeg.camY - camY) * 0.14;
-            viewW += (curLeg.viewW - viewW) * 0.10;
-            displayKm = curLeg.cumStart + curLeg.km * tLeg;
-            activeCount = legIdx;
-          } else {
-            const finT = smoothstep((elapsed - totalLegMs) / Math.max(1, finaleSec * 700));
-            camX += (finCamX - camX) * (0.06 + 0.12 * finT);
-            camY += (finCamY - camY) * (0.06 + 0.12 * finT);
-            viewW += (finViewW - viewW) * (0.06 + 0.12 * finT);
-            displayKm = cumKm;
-            activeCount = legsData.length;
-          }
+        if (!inFinale) {
+          const legIdx = Math.max(0, Math.min(legsData.length - 1, Math.floor(elapsed / (secPerLeg * 1000))));
+          const sub = (elapsed - legIdx * secPerLeg * 1000) / (secPerLeg * 1000);
+          tLeg = smoothstep(sub);
+          curLeg = legsData[legIdx];
+          camX += (curLeg.camX - camX) * 0.18;
+          camY += (curLeg.camY - camY) * 0.18;
+          viewW += (curLeg.viewW - viewW) * 0.13;
+          displayKm = curLeg.cumStart + curLeg.km * tLeg;
+          activeCount = legIdx;
+        } else {
+          const finT = smoothstep((elapsed - totalLegMs) / Math.max(1, finaleSec * 700));
+          camX += (finCamX - camX) * (0.08 + 0.14 * finT);
+          camY += (finCamY - camY) * (0.08 + 0.14 * finT);
+          viewW += (finViewW - viewW) * (0.08 + 0.14 * finT);
+          displayKm = cumKm;
+          activeCount = legsData.length;
+        }
 
-          drawMapViewport(ctx, camX, camY, viewW, W, H, tileZ);
+        drawMapViewport(ctx, camX, camY, viewW, W, H, tileZ);
 
-          const viewH = viewW * aspect;
-          const left = camX - viewW / 2, top = camY - viewH / 2;
-          const toScreen = (pt) => [((pt[0] - left) / viewW) * W, ((pt[1] - top) / viewH) * H];
+        const viewH = viewW * aspect;
+        const left = camX - viewW / 2, top = camY - viewH / 2;
+        const toScreen = (pt) => [((pt[0] - left) / viewW) * W, ((pt[1] - top) / viewH) * H];
 
-          // Completed arcs
-          ctx.lineCap = "round"; ctx.lineJoin = "round";
-          for (let i = 0; i < activeCount; i++) {
-            const l = legsData[i];
-            ctx.strokeStyle = l.color + "d8";
-            ctx.lineWidth = Math.max(2, 3 * s);
-            ctx.beginPath();
-            l.pts.forEach((p, idx) => {
-              const [sx, sy] = toScreen(p);
-              if (idx === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
-            });
-            ctx.stroke();
-          }
-
-          // Visited dots
-          const dots = new Map();
-          for (let i = 0; i < activeCount; i++) {
-            dots.set(legsData[i].src, legsData[i].p0);
-            dots.set(legsData[i].dst, legsData[i].p2);
-          }
-          ctx.fillStyle = "rgba(255,255,255,0.96)";
-          dots.forEach((pt) => {
-            const [sx, sy] = toScreen(pt);
-            ctx.beginPath(); ctx.arc(sx, sy, Math.max(3, 4.2 * s), 0, Math.PI * 2); ctx.fill();
+        // Completed arcs
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        for (let i = 0; i < activeCount; i++) {
+          const l = legsData[i];
+          ctx.strokeStyle = l.color + "d8";
+          ctx.lineWidth = Math.max(2, 3 * s);
+          ctx.beginPath();
+          l.pts.forEach((p, idx) => {
+            const [sx, sy] = toScreen(p);
+            if (idx === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
           });
+          ctx.stroke();
+        }
 
-          if (!inFinale) {
-            const maxI = Math.max(1, Math.floor(tLeg * (curLeg.pts.length - 1)));
-            ctx.strokeStyle = curLeg.color + "55";
-            ctx.lineWidth = Math.max(4, 9 * s);
-            ctx.beginPath();
-            for (let i = 0; i <= maxI; i++) {
-              const [sx, sy] = toScreen(curLeg.pts[i]);
-              if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
-            }
-            ctx.stroke();
+        // Visited dots
+        const dots = new Map();
+        for (let i = 0; i < activeCount; i++) {
+          dots.set(legsData[i].src, legsData[i].p0);
+          dots.set(legsData[i].dst, legsData[i].p2);
+        }
+        ctx.fillStyle = "rgba(255,255,255,0.96)";
+        dots.forEach((pt) => {
+          const [sx, sy] = toScreen(pt);
+          ctx.beginPath(); ctx.arc(sx, sy, Math.max(3, 4.2 * s), 0, Math.PI * 2); ctx.fill();
+        });
 
-            ctx.strokeStyle = curLeg.color;
-            ctx.lineWidth = Math.max(2, 4.2 * s);
-            ctx.stroke();
+        if (!inFinale) {
+          const maxI = Math.max(1, Math.floor(tLeg * (curLeg.pts.length - 1)));
+          ctx.strokeStyle = curLeg.color + "55";
+          ctx.lineWidth = Math.max(4, 9 * s);
+          ctx.beginPath();
+          for (let i = 0; i <= maxI; i++) {
+            const [sx, sy] = toScreen(curLeg.pts[i]);
+            if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+          }
+          ctx.stroke();
 
-            const curS = toScreen(curLeg.pts[maxI]);
-            const prevS = toScreen(curLeg.pts[Math.max(0, maxI - 1)]);
-            const ang = Math.atan2(curS[1] - prevS[1], curS[0] - prevS[0]);
-            drawPointer(ctx, curS[0], curS[1], ang, curLeg.color, 18 * s);
+          ctx.strokeStyle = curLeg.color;
+          ctx.lineWidth = Math.max(2, 4.2 * s);
+          ctx.stroke();
 
-            const srcS = toScreen(curLeg.p0), dstS = toScreen(curLeg.p2);
-            drawLabelPill(ctx, curLeg.src, srcS[0], srcS[1], s, W, H, curLeg.srcCc, 0.90, [10, 10]);
-            drawLabelPill(ctx, curLeg.dst, dstS[0], dstS[1], s, W, H, curLeg.dstCc, 0.97, [10, -34]);
+          const curS = toScreen(curLeg.pts[maxI]);
+          const prevS = toScreen(curLeg.pts[Math.max(0, maxI - 1)]);
+          const ang = Math.atan2(curS[1] - prevS[1], curS[0] - prevS[0]);
+          drawPointer(ctx, curS[0], curS[1], ang, curLeg.color, 18 * s);
 
-            // Mode pill
-            const modeTxt = curLeg.mode.toUpperCase();
-            ctx.font = `700 ${Math.round(18 * s)}px "Segoe UI", system-ui, sans-serif`;
-            const mw = ctx.measureText(modeTxt).width;
-            const mh = 18 * s;
-            const mx = (W - mw) / 2, my = H - 88 * s;
-            ctx.fillStyle = "rgba(20, 22, 28, 0.86)";
-            ctx.strokeStyle = "rgba(255,255,255,0.16)";
-            ctx.lineWidth = Math.max(1, s);
-            drawRoundRect(ctx, mx - 18 * s, my - 8 * s, mw + 36 * s, mh + 18 * s, 20 * s);
-            ctx.fill(); ctx.stroke();
-            ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-            ctx.fillText(modeTxt, W / 2, my + mh / 2 + 1 * s);
-          } else {
-            const la = smoothstep((elapsed - totalLegMs) / 700);
-            if (la > 0.05) {
-              const placed = [];
-              for (const [nm, pt, cc] of uniquePlaces) {
-                const [sx, sy] = toScreen(pt);
-                if (placed.every(([px, py]) => Math.hypot(sx - px, sy - py) > 68 * s)) {
-                  drawLabelPill(ctx, nm, sx, sy, s, W, H, cc, la, [10, -14]);
-                  placed.push([sx, sy]);
-                }
-                if (placed.length >= 12) break;
+          const srcS = toScreen(curLeg.p0), dstS = toScreen(curLeg.p2);
+          drawLabelPill(ctx, curLeg.src, srcS[0], srcS[1], s, W, H, curLeg.srcCc, 0.90, [10, 10]);
+          drawLabelPill(ctx, curLeg.dst, dstS[0], dstS[1], s, W, H, curLeg.dstCc, 0.97, [10, -34]);
+
+          // Mode pill
+          const modeTxt = curLeg.mode.toUpperCase();
+          ctx.font = `700 ${Math.round(18 * s)}px "Segoe UI", system-ui, sans-serif`;
+          const mw = ctx.measureText(modeTxt).width;
+          const mh = 18 * s;
+          const mx = (W - mw) / 2, my = H - 88 * s;
+          ctx.fillStyle = "rgba(20, 22, 28, 0.86)";
+          ctx.strokeStyle = "rgba(255,255,255,0.16)";
+          ctx.lineWidth = Math.max(1, s);
+          drawRoundRect(ctx, mx - 18 * s, my - 8 * s, mw + 36 * s, mh + 18 * s, 20 * s);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(modeTxt, W / 2, my + mh / 2 + 1 * s);
+        } else {
+          const la = smoothstep((elapsed - totalLegMs) / 700);
+          if (la > 0.05) {
+            const placed = [];
+            for (const [nm, pt, cc] of uniquePlaces) {
+              const [sx, sy] = toScreen(pt);
+              if (placed.every(([px, py]) => Math.hypot(sx - px, sy - py) > 68 * s)) {
+                drawLabelPill(ctx, nm, sx, sy, s, W, H, cc, la, [10, -14]);
+                placed.push([sx, sy]);
               }
+              if (placed.length >= 12) break;
             }
-          }
-
-          // Top vignette
-          const grad = ctx.createLinearGradient(0, 0, 0, 220 * s);
-          grad.addColorStop(0, "rgba(8,12,18,0.68)");
-          grad.addColorStop(1, "rgba(8,12,18,0)");
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, 0, W, 220 * s);
-
-          // Header + km counter
-          ctx.textAlign = "center"; ctx.textBaseline = "top";
-          if (title) {
-            ctx.font = `700 ${Math.round(34 * s)}px "Segoe UI", system-ui, sans-serif`;
-            ctx.fillStyle = "rgba(0,0,0,0.65)";
-            ctx.fillText(title, W / 2 + 2 * s, 74 * s);
-            ctx.fillStyle = "#fff";
-            ctx.fillText(title, W / 2, 72 * s);
-          }
-          const kmText = `${Math.round(displayKm).toLocaleString()} km`;
-          ctx.font = `800 ${Math.round(54 * s)}px "Segoe UI", system-ui, sans-serif`;
-          ctx.fillStyle = "rgba(0,0,0,0.7)";
-          ctx.fillText(kmText, W / 2 + 2 * s, 122 * s);
-          ctx.fillStyle = "#fff";
-          ctx.fillText(kmText, W / 2, 120 * s);
-
-          const pct = Math.min(99, 23 + Math.round(75 * elapsed / totalMs));
-          barFill.style.width = `${pct}%`;
-          statusText.textContent = inFinale ? "Rendering finale overview..." : `Rendering ${res.toUpperCase()} in browser... ${Math.round(elapsed / 1000)}s / ${Math.round(totalMs / 1000)}s`;
-
-          if (elapsed < totalMs) {
-            requestAnimationFrame(frameLoop);
-          } else {
-            resolve();
           }
         }
-        requestAnimationFrame(frameLoop);
-      });
 
-      recorder.stop();
-      await stopped;
-      if (audioEl) { audioEl.pause(); audioEl.src = ""; }
-      if (audioCtx) { audioCtx.close().catch(() => {}); }
+        // Top vignette
+        const grad = ctx.createLinearGradient(0, 0, 0, 220 * s);
+        grad.addColorStop(0, "rgba(8,12,18,0.68)");
+        grad.addColorStop(1, "rgba(8,12,18,0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, 220 * s);
 
-      const isMp4 = (mimeType || "").includes("mp4");
-      const ext = isMp4 ? "mp4" : "webm";
-      const blob = new Blob(chunks, { type: mimeType || "video/webm" });
+        // Header + km counter
+        ctx.textAlign = "center"; ctx.textBaseline = "top";
+        if (title) {
+          ctx.font = `700 ${Math.round(34 * s)}px "Segoe UI", system-ui, sans-serif`;
+          ctx.fillStyle = "rgba(0,0,0,0.65)";
+          ctx.fillText(title, W / 2 + 2 * s, 74 * s);
+          ctx.fillStyle = "#fff";
+          ctx.fillText(title, W / 2, 72 * s);
+        }
+        const kmText = `${Math.round(displayKm).toLocaleString()} km`;
+        ctx.font = `800 ${Math.round(54 * s)}px "Segoe UI", system-ui, sans-serif`;
+        ctx.fillStyle = "rgba(0,0,0,0.7)";
+        ctx.fillText(kmText, W / 2 + 2 * s, 122 * s);
+        ctx.fillStyle = "#fff";
+        ctx.fillText(kmText, W / 2, 120 * s);
+      }
+
+      let blob = null, ext = "mp4";
+
+      // Preferred: Offline frame-by-frame WebCodecs + mp4-muxer (zero dropped frames, exact CFR!)
+      if (window.VideoEncoder && window.Mp4Muxer) {
+        const muxer = new Mp4Muxer.Muxer({
+          target: new Mp4Muxer.ArrayBufferTarget(),
+          video: { codec: "avc", width: W, height: H },
+          fastStart: "in-memory"
+        });
+
+        let encoderError = null;
+        const encoder = new VideoEncoder({
+          output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+          error: (e) => { encoderError = e; }
+        });
+
+        encoder.configure({
+          codec: res === "4k" ? "avc1.640033" : "avc1.4d002a",
+          width: W,
+          height: H,
+          bitrate: res === "4k" ? 18_000_000 : 8_000_000,
+          framerate: fps
+        });
+
+        const totalFrames = Math.max(1, Math.round((totalMs / 1000) * fps));
+        const frameDurationUs = Math.round(1_000_000 / fps);
+        const batchSize = 4;
+
+        btn.textContent = `Encoding ${res.toUpperCase()}...`;
+        for (let i = 0; i < totalFrames; i++) {
+          if (encoderError) throw encoderError;
+          renderFrameAt((i / fps) * 1000);
+          const vf = new VideoFrame(canvas, {
+            timestamp: i * frameDurationUs,
+            duration: frameDurationUs
+          });
+          encoder.encode(vf, { keyFrame: i % (fps * 2) === 0 });
+          vf.close();
+
+          if (i % batchSize === 0 || i === totalFrames - 1) {
+            const pct = 23 + Math.round(74 * (i + 1) / totalFrames);
+            barFill.style.width = `${pct}%`;
+            statusText.textContent = `Encoding smooth ${fps} fps frames (${i + 1}/${totalFrames})...`;
+            await new Promise(r => setTimeout(r, 0));
+          }
+        }
+
+        statusText.textContent = "Finalizing MP4 video...";
+        await encoder.flush();
+        encoder.close();
+        muxer.finalize();
+        blob = new Blob([muxer.target.buffer], { type: "video/mp4" });
+        ext = "mp4";
+      } else {
+        // Fallback for older browsers without WebCodecs
+        const stream = canvas.captureStream(fps);
+        const mimeType = pickMimeType();
+        const recorder = new MediaRecorder(stream, {
+          mimeType: mimeType || undefined,
+          videoBitsPerSecond: res === "4k" ? 18_000_000 : 8_000_000
+        });
+        const chunks = [];
+        recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+        const stopped = new Promise(resolve => { recorder.onstop = resolve; });
+        recorder.start();
+        const startTime = performance.now();
+        await new Promise((resolve) => {
+          function frameLoop(now) {
+            const elapsed = Math.max(0, now - startTime);
+            renderFrameAt(elapsed);
+            barFill.style.width = `${Math.min(99, 23 + Math.round(75 * elapsed / totalMs))}%`;
+            statusText.textContent = `Rendering video... ${Math.round(elapsed / 1000)}s / ${Math.round(totalMs / 1000)}s`;
+            if (elapsed < totalMs) requestAnimationFrame(frameLoop);
+            else resolve();
+          }
+          requestAnimationFrame(frameLoop);
+        });
+        recorder.stop();
+        await stopped;
+        ext = (mimeType || "").includes("mp4") ? "mp4" : "webm";
+        blob = new Blob(chunks, { type: mimeType || "video/webm" });
+      }
+
       if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
       lastBlobUrl = URL.createObjectURL(blob);
 
-      canvas.style.display = "none";
       const player = document.getElementById("videoPlayer");
       player.src = lastBlobUrl;
       const dl = document.getElementById("downloadLink");
@@ -965,7 +998,7 @@
       dl.textContent = `Download Video (.${ext.toUpperCase()})`;
       previewBox.style.display = "block";
       barFill.style.width = "100%";
-      statusText.textContent = `Done! Total distance: ${Math.round(cumKm).toLocaleString()} km (${(blob.size / (1024 * 1024)).toFixed(1)} MB)`;
+      statusText.textContent = `Done! Smooth ${fps} fps • ${Math.round(cumKm).toLocaleString()} km (${(blob.size / (1024 * 1024)).toFixed(1)} MB)`;
       btn.disabled = false; btn.textContent = "Generate Video";
     }
 
