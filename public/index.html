@@ -530,10 +530,45 @@
       return new Promise((resolve) => {
         const img = new Image();
         img.crossOrigin = "anonymous";
-        img.onload = () => { tileCache.set(key, img); resolve(img); };
+        img.onload = () => {
+          // Bake rich contrast/saturation ONCE per tile instead of per-frame ctx.filter (fast + V2 quality!)
+          const c = document.createElement("canvas");
+          c.width = 256; c.height = 256;
+          const tctx = c.getContext("2d");
+          tctx.filter = "contrast(1.10) saturate(1.16) brightness(0.92)";
+          tctx.drawImage(img, 0, 0, 256, 256);
+          tileCache.set(key, c);
+          resolve(c);
+        };
         img.onerror = () => resolve(null);
         img.src = TILE_URL(z, y, wx);
       });
+    }
+
+    async function prefetchTilesForPoints(points, z, radius = 1) {
+      const n = 1 << z;
+      const seen = new Set();
+      const jobs = [];
+      for (const [px, py] of points) {
+        const cx = Math.floor(px * n);
+        const cy = Math.floor(py * n);
+        for (let dy = -radius; dy <= radius; dy++) {
+          for (let dx = -radius; dx <= radius; dx++) {
+            const tx = ((cx + dx) % n + n) % n;
+            const ty = cy + dy;
+            if (ty < 0 || ty >= n) continue;
+            const key = `${z}/${ty}/${tx}`;
+            if (!seen.has(key) && !tileCache.has(key)) {
+              seen.add(key);
+              jobs.push([z, tx, ty]);
+            }
+          }
+        }
+      }
+      const batchSize = 8;
+      for (let i = 0; i < jobs.length; i += batchSize) {
+        await Promise.all(jobs.slice(i, i + batchSize).map(([zz, xx, yy]) => loadTile(zz, xx, yy)));
+      }
     }
 
     async function prefetchTilesForBbox(minX, minY, maxX, maxY, z, onProgress) {
@@ -558,9 +593,7 @@
       }
     }
 
-    function drawMapViewport(ctx, cx, cy, viewW, W, H, z) {
-      ctx.fillStyle = "#0b1a2e";
-      ctx.fillRect(0, 0, W, H);
+    function drawTileLayer(ctx, cx, cy, viewW, W, H, z) {
       const aspect = H / W;
       const viewH = viewW * aspect;
       const worldPx = 256 * (1 << z);
@@ -570,12 +603,10 @@
 
       const tx0 = Math.floor(leftPx / 256);
       const tx1 = Math.floor((leftPx + viewW * worldPx) / 256);
-      const ty0 = Math.floor(topPx / 256);
-      const ty1 = Math.floor((topPx + viewH * worldPx) / 256);
+      const ty0 = Math.max(0, Math.floor(topPx / 256));
+      const ty1 = Math.min((1 << z) - 1, Math.floor((topPx + viewH * worldPx) / 256));
       const n = 1 << z;
 
-      ctx.save();
-      ctx.filter = "contrast(1.08) saturate(1.14) brightness(0.92)";
       for (let ty = ty0; ty <= ty1; ty++) {
         for (let tx = tx0; tx <= tx1; tx++) {
           const wx = ((tx % n) + n) % n;
@@ -588,7 +619,44 @@
           }
         }
       }
-      ctx.restore();
+    }
+
+    function drawMapViewport(ctx, cx, cy, viewW, W, H, baseZ, detailZ = null) {
+      const aspect = H / W;
+      const viewH = viewW * aspect;
+      // Seamless polar backdrop so ultra-wide world zoom-outs never show harsh flat black bars
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, "#0b2234");
+      bg.addColorStop(0.5, "#0d283d");
+      bg.addColorStop(1, "#dce5ea");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      drawTileLayer(ctx, cx, cy, viewW, W, H, baseZ);
+      // Overlay higher-resolution detail tiles when zoomed in
+      if (detailZ && detailZ > baseZ && viewW < 0.35) {
+        drawTileLayer(ctx, cx, cy, viewW, W, H, detailZ);
+      }
+
+      // Soft atmospheric blend only if viewport extends slightly past Mercator poles
+      if (cy - viewH / 2 < 0) {
+        const overPx = Math.min(H * 0.35, Math.abs((cy - viewH / 2) / viewH) * H);
+        const topFade = ctx.createLinearGradient(0, 0, 0, overPx + 36);
+        topFade.addColorStop(0, "#0b2030");
+        topFade.addColorStop(0.75, "rgba(11,32,48,0.85)");
+        topFade.addColorStop(1, "rgba(11,32,48,0)");
+        ctx.fillStyle = topFade;
+        ctx.fillRect(0, 0, W, overPx + 36);
+      }
+      if (cy + viewH / 2 > 1) {
+        const overPx = Math.min(H * 0.35, ((cy + viewH / 2 - 1) / viewH) * H);
+        const botFade = ctx.createLinearGradient(0, H - overPx - 36, 0, H);
+        botFade.addColorStop(0, "rgba(220,229,234,0)");
+        botFade.addColorStop(0.25, "rgba(220,229,234,0.82)");
+        botFade.addColorStop(1, "#dce5ea");
+        ctx.fillStyle = botFade;
+        ctx.fillRect(0, H - overPx - 36, W, overPx + 36);
+      }
     }
 
     function drawRoundRect(ctx, x, y, w, h, r) {
@@ -597,6 +665,7 @@
     }
 
     function drawFlag(ctx, x, y, w, h, cc) {
+      ctx.save();
       if ((cc || "IN").toUpperCase() === "IN") {
         const s1 = h / 3;
         ctx.fillStyle = "#ff9933"; ctx.fillRect(x, y, w, s1);
@@ -615,11 +684,10 @@
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.fillText((cc || "").slice(0, 2).toUpperCase(), x + w / 2, y + h / 2 + 0.5);
       }
+      ctx.restore();
     }
 
-    function drawLabelPill(ctx, text, sx, sy, s, W, H, cc, alpha = 0.94, offset = [10, -14]) {
-      ctx.save();
-      ctx.globalAlpha = alpha;
+    function measureLabelPill(ctx, text, sx, sy, s, W, H, offset = [10, -14]) {
       const fontSize = Math.round(18 * s);
       ctx.font = `700 ${fontSize}px "Segoe UI", system-ui, sans-serif`;
       const tw = ctx.measureText(text).width;
@@ -630,19 +698,57 @@
       let px = sx + offset[0] * s;
       let py = sy + offset[1] * s;
       px = Math.max(14 * s, Math.min(W - pw - 14 * s, px));
-      py = Math.max(155 * s, Math.min(H - ph - 24 * s, py));
+      py = Math.max(210 * s, Math.min(H - ph - 30 * s, py));
+      return { px, py, pw, ph, fontSize, flagW, flagH, padX, gap };
+    }
 
-      ctx.fillStyle = "rgba(22, 25, 31, 0.92)";
-      ctx.strokeStyle = "rgba(255,255,255,0.16)";
+    function rectsOverlap(a, b, pad = 6) {
+      return !(a.px + a.pw + pad < b.px || b.px + b.pw + pad < a.px || a.py + a.ph + pad < b.py || b.py + b.ph + pad < a.py);
+    }
+
+    function drawLabelPill(ctx, text, sx, sy, s, W, H, cc, alpha = 0.94, offset = [10, -14], placedRects = null) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      let box = measureLabelPill(ctx, text, sx, sy, s, W, H, offset);
+      if (placedRects) {
+        const candidates = [
+          offset,
+          [10, -36],
+          [-Math.round(box.pw / s) - 10, -14],
+          [10, 12],
+          [-Math.round(box.pw / s) - 10, 12],
+          [-Math.round(box.pw / s) - 10, -38],
+        ];
+        let found = null;
+        for (const cand of candidates) {
+          const test = measureLabelPill(ctx, text, sx, sy, s, W, H, cand);
+          if (placedRects.every(r => !rectsOverlap(test, r, 6 * s))) {
+            found = test;
+            break;
+          }
+        }
+        if (!found) {
+          ctx.restore();
+          return false;
+        }
+        box = found;
+        placedRects.push(box);
+      }
+
+      const { px, py, pw, ph, fontSize, flagW, flagH, padX, gap } = box;
+      ctx.fillStyle = "rgba(22, 25, 31, 0.94)";
+      ctx.strokeStyle = "rgba(255,255,255,0.18)";
       ctx.lineWidth = Math.max(1, s * 0.8);
       drawRoundRect(ctx, px, py, pw, ph, 7 * s);
       ctx.fill(); ctx.stroke();
 
       drawFlag(ctx, px + padX, py + (ph - flagH) / 2, flagW, flagH, cc);
+      ctx.font = `700 ${fontSize}px "Segoe UI", system-ui, sans-serif`;
       ctx.fillStyle = "#fff";
       ctx.textAlign = "left"; ctx.textBaseline = "middle";
       ctx.fillText(text, px + padX + flagW + gap, py + ph / 2 + 0.5);
       ctx.restore();
+      return true;
     }
 
     function drawPointer(ctx, sx, sy, angle, color, size) {
@@ -696,7 +802,8 @@
       const H = res === "4k" ? 3840 : 1920;
       const fps = parseInt(document.getElementById("fpsSelect").value, 10) || 30;
       const secPerLeg = Math.max(0.25, parseFloat(document.getElementById("speedInput").value) || 0.65);
-      const finaleSec = 2.6;
+      const introSec = 0.55;
+      const finaleSec = 2.8;
       const title = document.getElementById("titleInput").value || "";
       const s = W / 720;
       const aspect = H / W;
@@ -704,6 +811,18 @@
       canvas.width = W;
       canvas.height = H;
       const ctx = canvas.getContext("2d");
+
+      // Pre-render top vignette once (faster than recreating gradient every frame)
+      const vigCanvas = document.createElement("canvas");
+      vigCanvas.width = W;
+      vigCanvas.height = Math.round(280 * s);
+      const vctx = vigCanvas.getContext("2d");
+      const vgrad = vctx.createLinearGradient(0, 0, 0, vigCanvas.height);
+      vgrad.addColorStop(0, "rgba(8,12,18,0.72)");
+      vgrad.addColorStop(0.55, "rgba(8,12,18,0.34)");
+      vgrad.addColorStop(1, "rgba(8,12,18,0)");
+      vctx.fillStyle = vgrad;
+      vctx.fillRect(0, 0, vigCanvas.width, vigCanvas.height);
 
       // Prepare legs
       const pairCounts = {};
@@ -743,6 +862,7 @@
       const finViewW = Math.min(0.92, Math.max(spanX * 1.38, (spanY * 1.38) / aspect));
 
       const tileZ = Math.max(3, Math.min(7, Math.ceil(Math.log2(W / (256 * Math.max(0.04, finViewW))))));
+      const detailZ = tileZ < 5 ? 5 : (tileZ < 7 ? tileZ + 1 : tileZ);
       const padX = finViewW * 0.35, padY = finViewW * aspect * 0.35;
       statusText.textContent = `Loading satellite tiles (zoom ${tileZ})...`;
       await prefetchTilesForBbox(
@@ -752,10 +872,19 @@
         Math.min(1, finCamY + finViewW * aspect / 2 + padY),
         tileZ,
         (d, t) => {
-          barFill.style.width = `${5 + Math.round(18 * d / Math.max(1, t))}%`;
+          barFill.style.width = `${5 + Math.round(14 * d / Math.max(1, t))}%`;
           statusText.textContent = `Loading satellite tiles (${d}/${t})...`;
         }
       );
+
+      // Prefetch crisp detail tiles around each stop for mixed global/regional routes
+      if (detailZ > tileZ) {
+        statusText.textContent = `Sharpening satellite detail (zoom ${detailZ})...`;
+        const detailPts = [];
+        legsData.forEach(ld => { detailPts.push(ld.p0, ld.p2); });
+        await prefetchTilesForPoints(detailPts, detailZ, 1);
+        barFill.style.width = "22%";
+      }
 
       // Unique places for finale labels
       const uniquePlaces = [];
@@ -768,17 +897,26 @@
 
       // Helper to render a single frame at exact normalized time (0..totalMs)
       let camX = legsData[0].p0[0], camY = legsData[0].p0[1], viewW = legsData[0].closeW;
+      const introMs = introSec * 1000;
       const totalLegMs = legsData.length * secPerLeg * 1000;
-      const totalMs = totalLegMs + finaleSec * 1000;
+      const totalMs = introMs + totalLegMs + finaleSec * 1000;
 
       function renderFrameAt(elapsedMs) {
         const elapsed = Math.max(0, Math.min(totalMs, elapsedMs));
-        const inFinale = elapsed >= totalLegMs;
+        const inIntro = elapsed < introMs;
+        const routeElapsed = Math.max(0, elapsed - introMs);
+        const inFinale = !inIntro && routeElapsed >= totalLegMs;
         let curLeg = legsData[0], tLeg = 0, displayKm = 0, activeCount = 0;
 
-        if (!inFinale) {
-          const legIdx = Math.max(0, Math.min(legsData.length - 1, Math.floor(elapsed / (secPerLeg * 1000))));
-          const sub = (elapsed - legIdx * secPerLeg * 1000) / (secPerLeg * 1000);
+        if (inIntro) {
+          camX = legsData[0].p0[0];
+          camY = legsData[0].p0[1];
+          viewW = legsData[0].closeW;
+          displayKm = 0;
+          activeCount = 0;
+        } else if (!inFinale) {
+          const legIdx = Math.max(0, Math.min(legsData.length - 1, Math.floor(routeElapsed / (secPerLeg * 1000))));
+          const sub = (routeElapsed - legIdx * secPerLeg * 1000) / (secPerLeg * 1000);
           tLeg = smoothstep(sub);
           curLeg = legsData[legIdx];
           const maxIdx = Math.max(1, Math.floor(tLeg * (curLeg.pts.length - 1)));
@@ -792,7 +930,7 @@
           displayKm = curLeg.cumStart + curLeg.km * tLeg;
           activeCount = legIdx;
         } else {
-          const finT = smoothstep((elapsed - totalLegMs) / Math.max(1, finaleSec * 700));
+          const finT = smoothstep((routeElapsed - totalLegMs) / Math.max(1, finaleSec * 700));
           camX += (finCamX - camX) * (0.08 + 0.14 * finT);
           camY += (finCamY - camY) * (0.08 + 0.14 * finT);
           viewW += (finViewW - viewW) * (0.08 + 0.14 * finT);
@@ -800,7 +938,7 @@
           activeCount = legsData.length;
         }
 
-        drawMapViewport(ctx, camX, camY, viewW, W, H, tileZ);
+        drawMapViewport(ctx, camX, camY, viewW, W, H, tileZ, detailZ);
 
         const viewH = viewW * aspect;
         const left = camX - viewW / 2, top = camY - viewH / 2;
@@ -832,7 +970,15 @@
           ctx.beginPath(); ctx.arc(sx, sy, Math.max(3, 4.2 * s), 0, Math.PI * 2); ctx.fill();
         });
 
-        if (!inFinale) {
+        if (inIntro) {
+          const p0S = toScreen(legsData[0].p0);
+          const pulse = 0.5 + 0.5 * Math.sin((elapsed / introMs) * Math.PI * 2);
+          ctx.fillStyle = legsData[0].color + "44";
+          ctx.beginPath(); ctx.arc(p0S[0], p0S[1], (10 + pulse * 10) * s, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#fff";
+          ctx.beginPath(); ctx.arc(p0S[0], p0S[1], 5 * s, 0, Math.PI * 2); ctx.fill();
+          drawLabelPill(ctx, legsData[0].src, p0S[0], p0S[1], s, W, H, legsData[0].srcCc, 0.98, [12, -16]);
+        } else if (!inFinale) {
           const maxI = Math.max(1, Math.floor(tLeg * (curLeg.pts.length - 1)));
           ctx.strokeStyle = curLeg.color + "55";
           ctx.lineWidth = Math.max(4, 9 * s);
@@ -856,56 +1002,49 @@
           drawLabelPill(ctx, curLeg.src, srcS[0], srcS[1], s, W, H, curLeg.srcCc, 0.90, [10, 10]);
           drawLabelPill(ctx, curLeg.dst, dstS[0], dstS[1], s, W, H, curLeg.dstCc, 0.97, [10, -34]);
 
-          // Mode pill
+          // Mode pill placed inside Instagram Reel safe zone (above caption/audio bar)
           const modeTxt = curLeg.mode.toUpperCase();
           ctx.font = `700 ${Math.round(18 * s)}px "Segoe UI", system-ui, sans-serif`;
           const mw = ctx.measureText(modeTxt).width;
           const mh = 18 * s;
-          const mx = (W - mw) / 2, my = H - 88 * s;
-          ctx.fillStyle = "rgba(20, 22, 28, 0.86)";
-          ctx.strokeStyle = "rgba(255,255,255,0.16)";
+          const mx = (W - mw) / 2, my = H - 200 * s;
+          ctx.fillStyle = "rgba(20, 22, 28, 0.88)";
+          ctx.strokeStyle = "rgba(255,255,255,0.18)";
           ctx.lineWidth = Math.max(1, s);
           drawRoundRect(ctx, mx - 18 * s, my - 8 * s, mw + 36 * s, mh + 18 * s, 20 * s);
           ctx.fill(); ctx.stroke();
           ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText(modeTxt, W / 2, my + mh / 2 + 1 * s);
         } else {
-          const la = smoothstep((elapsed - totalLegMs) / 700);
+          const la = smoothstep((routeElapsed - totalLegMs) / 700);
           if (la > 0.05) {
-            const placed = [];
+            const placedRects = [];
             for (const [nm, pt, cc] of uniquePlaces) {
               const [sx, sy] = toScreen(pt);
-              if (placed.every(([px, py]) => Math.hypot(sx - px, sy - py) > 68 * s)) {
-                drawLabelPill(ctx, nm, sx, sy, s, W, H, cc, la, [10, -14]);
-                placed.push([sx, sy]);
-              }
-              if (placed.length >= 12) break;
+              drawLabelPill(ctx, nm, sx, sy, s, W, H, cc, la, [10, -14], placedRects);
+              if (placedRects.length >= 12) break;
             }
           }
         }
 
-        // Top vignette
-        const grad = ctx.createLinearGradient(0, 0, 0, 220 * s);
-        grad.addColorStop(0, "rgba(8,12,18,0.68)");
-        grad.addColorStop(1, "rgba(8,12,18,0)");
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, W, 220 * s);
+        // Pre-rendered top vignette
+        ctx.drawImage(vigCanvas, 0, 0);
 
-        // Header + km counter
+        // Header + km counter positioned inside Instagram Reel safe zone
         ctx.textAlign = "center"; ctx.textBaseline = "top";
         if (title) {
           ctx.font = `700 ${Math.round(34 * s)}px "Segoe UI", system-ui, sans-serif`;
           ctx.fillStyle = "rgba(0,0,0,0.65)";
-          ctx.fillText(title, W / 2 + 2 * s, 74 * s);
+          ctx.fillText(title, W / 2 + 2 * s, 117 * s);
           ctx.fillStyle = "#fff";
-          ctx.fillText(title, W / 2, 72 * s);
+          ctx.fillText(title, W / 2, 115 * s);
         }
         const kmText = `${Math.round(displayKm).toLocaleString()} km`;
         ctx.font = `800 ${Math.round(54 * s)}px "Segoe UI", system-ui, sans-serif`;
         ctx.fillStyle = "rgba(0,0,0,0.7)";
-        ctx.fillText(kmText, W / 2 + 2 * s, 122 * s);
+        ctx.fillText(kmText, W / 2 + 2 * s, 165 * s);
         ctx.fillStyle = "#fff";
-        ctx.fillText(kmText, W / 2, 120 * s);
+        ctx.fillText(kmText, W / 2, 163 * s);
       }
 
       let blob = null, ext = "mp4";
