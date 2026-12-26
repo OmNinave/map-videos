@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RouteReel — 4K Travel Map Video Generator</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a27;
+      --card-2: #192233;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f3f6fc;
+      --muted: #93a1b8;
+      --accent: #38bdf8;
+      --accent-2: #6366f1;
+      --danger: #f43f5e;
+      --ok: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #162238 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 28px 18px 60px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand h1 {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+    }
+
+    .brand p {
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    .badge {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(99, 102, 241, 0.18));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.9fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.32);
+    }
+
+    .card h2 {
+      font-size: 16px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .add-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 130px auto;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 680px) {
+      .add-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      position: relative;
+    }
+
+    input,
+    select {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color .15s;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    .suggest {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: #101724;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-top: 4px;
+      max-height: 210px;
+      overflow-y: auto;
+      display: none;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .suggest div {
+      padding: 9px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .suggest div:hover {
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform .08s, opacity .15s;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+    }
+
+    .btn-ghost {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      padding: 7px 11px;
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.14);
+      color: #fda4af;
+      padding: 6px 9px;
+      font-size: 12px;
+    }
+
+    .legs-list {
+      max-height: 410px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .leg-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 11px;
+      font-size: 13.5px;
+      transition: transform .12s ease, border-color .12s ease, opacity .12s ease;
+    }
+
+    .leg-item.dragging {
+      opacity: 0.45;
+      border-color: var(--accent);
+    }
+
+    .leg-item.drag-over-top {
+      border-top: 2px solid var(--accent);
+    }
+
+    .leg-item.drag-over-bottom {
+      border-bottom: 2px solid var(--accent);
+    }
+
+    .drag-handle {
+      cursor: grab;
+      color: var(--muted);
+      font-size: 15px;
+      user-select: none;
+      padding: 2px 4px;
+      line-height: 1;
+      letter-spacing: -1px;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+
+    .insert-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 9px;
+      margin-bottom: 10px;
+    }
+
+    .insert-banner.show {
+      display: flex;
+    }
+
+    .btn-insert {
+      background: rgba(56, 189, 248, 0.12);
+      color: #7dd3fc;
+      padding: 6px 8px;
+      font-size: 11.5px;
+      border: 1px solid rgba(56, 189, 248, 0.22);
+    }
+
+    .btn-insert:hover {
+      background: rgba(56, 189, 248, 0.22);
+    }
+
+    .leg-route {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .leg-idx {
+      color: var(--muted);
+      font-size: 12px;
+      width: 22px;
+    }
+
+    .mode-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      text-transform: uppercase;
+    }
+
+    .leg-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .settings-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    label {
+      font-size: 12px;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .progress-wrap {
+      margin-top: 16px;
+      display: none;
+    }
+
+    .bar-bg {
+      height: 10px;
+      background: var(--card-2);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width .25s ease;
+    }
+
+    .status-text {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .preview-box {
+      margin-top: 16px;
+      display: none;
+      text-align: center;
+    }
+
+    video {
+      width: 100%;
+      max-height: 460px;
+      border-radius: 12px;
+      background: #000;
+      border: 1px solid var(--border);
+    }
+
+    .download-btn {
+      display: inline-block;
+      margin-top: 12px;
+      text-decoration: none;
+      background: var(--ok);
+      color: #052e16;
+      padding: 11px 20px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>RouteReel</h1>
+        <p>Turn your travel itinerary into a 4K animated satellite map video.</p>
+      </div>
+
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>
+          <span>Trip Route (<span id="legCount">0</span> legs)</span>
+          <span style="display:flex;gap:8px;">
+            <button class="btn-ghost" onclick="clearLegs()">Clear</button>
+          </span>
+        </h2>
+
+        <div class="add-row">
+          <div class="field">
+            <input id="fromInput" placeholder="From (e.g. Mumbai)" autocomplete="off" />
+            <div class="suggest" id="fromSuggest"></div>
+          </div>
+          <div class="field">
+            <input id="toInput" placeholder="To (e.g. Jodhpur)" autocomplete="off" />
+            <div class="suggest" id="toSuggest"></div>
+          </div>
+          <select id="modeSelect">
+            <option value="Flight">✈️ Flight</option>
+            <option value="Train">🚆 Train</option>
+            <option value="Car" selected>🚗 Car</option>
+            <option value="Bus">🚌 Bus</option>
+            <option value="Boat">🚤 Boat</option>
+            <option value="Trek">🥾 Trek</option>
+            <option value="Bike">🏍️ Bike</option>
+          </select>
+          <button class="btn-primary" id="addLegBtn" onclick="addLeg()">+ Add</button>
+        </div>
+
+        <div class="insert-banner" id="insertBanner">
+          <span id="insertBannerText">Inserting after leg #1</span>
+          <button class="btn-ghost" onclick="cancelInsert()">Cancel</button>
+        </div>
+
+        <div class="legs-list" id="legsList"></div>
+      </div>
+
+      <div class="card">
+        <h2>Export Settings</h2>
+        <div class="settings-group">
+          <div>
+            <label>Video Header Title</label>
+            <input id="titleInput" value="My 2026 Travels:" />
+          </div>
+          <div class="row-2">
+            <div>
+              <label>Resolution</label>
+              <select id="resSelect">
+                <option value="4k" selected>4K UHD (2160×3840)</option>
+                <option value="1080p">Full HD (1080×1920)</option>
+              </select>
+            </div>
+            <div>
+              <label>Frame Rate</label>
+              <select id="fpsSelect">
+                <option value="30" selected>30 fps (Fast)</option>
+                <option value="60">60 fps (Ultra Smooth)</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label>Speed (seconds per leg)</label>
+            <input id="speedInput" type="number" step="0.05" min="0.2" max="2.5" value="0.40" />
+          </div>
+          <div>
+            <label>Background Music (optional .mp3 / .wav)</label>
+            <input id="audioInput" type="file" accept="audio/*" />
+          </div>
+          <button class="btn-primary" style="width:100%;padding:13px;font-size:15px;margin-top:4px;"
+            onclick="generateVideo()" id="genBtn">
+            Generate Video
+          </button>
+        </div>
+
+        <div class="progress-wrap" id="progressWrap">
+          <div class="bar-bg">
+            <div class="bar-fill" id="barFill"></div>
+          </div>
+          <div class="status-text" id="statusText">Starting...</div>
+        </div>
+
+        <div class="preview-box" id="previewBox">
+          <video id="videoPlayer" controls playsinline></video>
+          <a id="downloadLink" class="download-btn" href="#" download>Download MP4</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    const API_BASE = (window.API_BASE || "").replace(/\/+$/, "");
+    let legs = [];
+    let selectedFrom = null;
+    let selectedTo = null;
+    let pollTimer = null;
+    let insertAtIndex = null;
+    let editIndex = null;
+    let dragSrcIndex = null;
+
+    function startEdit(idx) {
+      cancelInsert();
+      editIndex = idx;
+      const l = legs[idx];
+      document.getElementById("fromInput").value = l.from_name;
+      selectedFrom = { name: l.from_name, lat: l.from_lat, lon: l.from_lon, country_code: l.from_cc || "IN" };
+      document.getElementById("toInput").value = l.to_name;
+      selectedTo = { name: l.to_name, lat: l.to_lat, lon: l.to_lon, country_code: l.to_cc || "IN" };
+      document.getElementById("modeSelect").value = l.mode;
+      document.getElementById("insertBannerText").textContent = `Editing leg #${idx + 1}: ${l.from_name} → ${l.to_name}`;
+      document.getElementById("insertBanner").classList.add("show");
+      document.getElementById("addLegBtn").textContent = "Save";
+      document.getElementById("fromInput").focus();
+    }
+
+    function startInsertAt(idx) {
+      editIndex = null;
+      insertAtIndex = idx;
+      const banner = document.getElementById("insertBanner");
+      const text = document.getElementById("insertBannerText");
+      const btn = document.getElementById("addLegBtn");
+      text.textContent = idx === 0
+        ? "Inserting at position #1 (top of list)"
+        : `Inserting between #${idx} and #${idx + 1}`;
+      banner.classList.add("show");
+      btn.textContent = "+ Insert";
+      // Pre-fill "From" with the previous leg's destination for convenience
+      if (idx > 0 && legs[idx - 1]) {
+        const prev = legs[idx - 1];
+        document.getElementById("fromInput").value = prev.to_name;
+        selectedFrom = { name: prev.to_name, lat: prev.to_lat, lon: prev.to_lon, country_code: prev.to_cc || "IN" };
+      }
+      document.getElementById("toInput").focus();
+    }
+
+    function cancelInsert() {
+      insertAtIndex = null;
+      editIndex = null;
+      document.getElementById("insertBanner").classList.remove("show");
+      document.getElementById("addLegBtn").textContent = "+ Add";
+    }
+
+    function setupAutocomplete(inputId, suggestId, onPick) {
+      const inp = document.getElementById(inputId);
+      const box = document.getElementById(suggestId);
+      let timer = null;
+      inp.addEventListener("input", () => {
+        onPick(null);
+        clearTimeout(timer);
+        const q = inp.value.trim();
+        if (q.length < 2) { box.style.display = "none"; return; }
+        timer = setTimeout(async () => {
+          const r = await fetch(`${API_BASE}/api/geocode?q=${encodeURIComponent(q)}`);
+          const d = await r.json();
+          box.innerHTML = "";
+          if (!d.results || !d.results.length) { box.style.display = "none"; return; }
+          d.results.forEach(item => {
+            const div = document.createElement("div");
+            div.textContent = item.label;
+            div.onclick = () => {
+              inp.value = item.name;
+              onPick(item);
+              box.style.display = "none";
+            };
+            box.appendChild(div);
+          });
+          box.style.display = "block";
+        }, 280);
+      });
+      document.addEventListener("click", (e) => {
+        if (!inp.contains(e.target) && !box.contains(e.target)) box.style.display = "none";
+      });
+    }
+
+    setupAutocomplete("fromInput", "fromSuggest", (v) => selectedFrom = v);
+    setupAutocomplete("toInput", "toSuggest", (v) => selectedTo = v);
+
+    async function resolvePlace(text, cached) {
+      if (cached) return cached;
+      const r = await fetch(`${API_BASE}/api/geocode?q=${encodeURIComponent(text)}`);
+      const d = await r.json();
+      if (d.results && d.results.length) return d.results[0];
+      return null;
+    }
+
+    async function addLeg() {
+      const fTxt = document.getElementById("fromInput").value.trim();
+      const tTxt = document.getElementById("toInput").value.trim();
+      const mode = document.getElementById("modeSelect").value;
+      if (!fTxt || !tTxt) return alert("Please enter both From and To locations.");
+      const f = await resolvePlace(fTxt, selectedFrom);
+      const t = await resolvePlace(tTxt, selectedTo);
+      if (!f || !t) return alert("Could not find coordinates for one of those locations. Pick a suggestion from the dropdown.");
+      const newLeg = {
+        from_name: f.name, from_lat: f.lat, from_lon: f.lon, from_cc: f.country_code || "IN",
+        to_name: t.name, to_lat: t.lat, to_lon: t.lon, to_cc: t.country_code || "IN",
+        mode
+      };
+      if (editIndex !== null) {
+        legs[editIndex] = newLeg;
+        cancelInsert();
+      } else if (insertAtIndex !== null) {
+        legs.splice(insertAtIndex, 0, newLeg);
+        cancelInsert();
+      } else {
+        legs.push(newLeg);
+      }
+      // Carry destination forward as next "From" for fast trip entry!
+      document.getElementById("fromInput").value = t.name;
+      selectedFrom = t;
+      document.getElementById("toInput").value = "";
+      selectedTo = null;
+      renderLegs();
+    }
+
+    function moveLeg(i, dir) {
+      const j = i + dir;
+      if (j < 0 || j >= legs.length) return;
+      [legs[i], legs[j]] = [legs[j], legs[i]];
+      renderLegs();
+    }
+    function removeLeg(i) { legs.splice(i, 1); renderLegs(); }
+    function clearLegs() { legs = []; renderLegs(); }
+
+    function renderLegs() {
+      document.getElementById("legCount").textContent = legs.length;
+      const list = document.getElementById("legsList");
+      list.innerHTML = "";
+      if (!legs.length) {
+        list.innerHTML = `<div style="text-align:center;color:var(--muted);padding:38px 16px;font-size:13.5px;border:1px dashed var(--border);border-radius:11px;">No trips added yet.<br/>Enter your <strong>From</strong> and <strong>To</strong> locations above to start building your route.</div>`;
+        return;
+      }
+      legs.forEach((l, i) => {
+        const el = document.createElement("div");
+        el.className = "leg-item";
+        el.draggable = true;
+        el.dataset.index = i;
+        el.innerHTML = `
+          <span class="drag-handle" title="Drag to reorder">⋮⋮</span>
+          <span class="leg-idx">${i + 1}.</span>
+          <div class="leg-route">
+            <strong>${l.from_name}</strong> → <strong>${l.to_name}</strong>
+            <span class="mode-pill">${l.mode}</span>
+          </div>
+          <div class="leg-actions">
+            <button class="btn-insert" title="Edit this leg" onclick="startEdit(${i})">✎ Edit</button>
+            <button class="btn-insert" title="Insert a new leg right after this one" onclick="startInsertAt(${i + 1})">+ Below</button>
+            <button class="btn-ghost" title="Move up" onclick="moveLeg(${i}, -1)">↑</button>
+            <button class="btn-ghost" title="Move down" onclick="moveLeg(${i}, 1)">↓</button>
+            <button class="btn-danger" title="Remove" onclick="removeLeg(${i})">✕</button>
+          </div>
+        `;
+        el.addEventListener("dragstart", (e) => {
+          dragSrcIndex = i;
+          el.classList.add("dragging");
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", String(i));
+        });
+        el.addEventListener("dragend", () => {
+          el.classList.remove("dragging");
+          document.querySelectorAll(".leg-item").forEach(item => {
+            item.classList.remove("drag-over-top", "drag-over-bottom");
+          });
+        });
+        el.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+          const rect = el.getBoundingClientRect();
+          const isTop = (e.clientY - rect.top) < rect.height / 2;
+          el.classList.toggle("drag-over-top", isTop);
+          el.classList.toggle("drag-over-bottom", !isTop);
+        });
+        el.addEventListener("dragleave", () => {
+          el.classList.remove("drag-over-top", "drag-over-bottom");
+        });
+        el.addEventListener("drop", (e) => {
+          e.preventDefault();
+          el.classList.remove("drag-over-top", "drag-over-bottom");
+          if (dragSrcIndex === null || dragSrcIndex === i) return;
+          const rect = el.getBoundingClientRect();
+          const isTop = (e.clientY - rect.top) < rect.height / 2;
+          let targetIndex = isTop ? i : i + 1;
+          const [moved] = legs.splice(dragSrcIndex, 1);
+          if (dragSrcIndex < targetIndex) targetIndex--;
+          legs.splice(targetIndex, 0, moved);
+          dragSrcIndex = null;
+          renderLegs();
+        });
+        list.appendChild(el);
+      });
+    }
+
+    renderLegs();
+
+    async function generateVideo() {
+      if (!legs.length) return alert("Add at least one trip leg first!");
+      const btn = document.getElementById("genBtn");
+      btn.disabled = true;
+      btn.textContent = "Rendering...";
+      document.getElementById("progressWrap").style.display = "block";
+      document.getElementById("previewBox").style.display = "none";
+      document.getElementById("barFill").style.width = "2%";
+      document.getElementById("statusText").textContent = "Submitting render job...";
+
+      const fd = new FormData();
+      fd.append("legs_json", JSON.stringify(legs));
+      fd.append("title", document.getElementById("titleInput").value);
+      fd.append("resolution", document.getElementById("resSelect").value);
+      fd.append("fps", document.getElementById("fpsSelect").value);
+      fd.append("seconds_per_leg", document.getElementById("speedInput").value);
+      const audioFile = document.getElementById("audioInput").files[0];
+      if (audioFile) fd.append("audio", audioFile);
+
+      const r = await fetch(`${API_BASE}/api/render`, { method: "POST", body: fd });
+      const d = await r.json();
+      if (!r.ok) {
+        btn.disabled = false; btn.textContent = "Generate Video";
+        document.getElementById("statusText").textContent = d.detail || "Failed to start.";
+        return;
+      }
+
+      clearInterval(pollTimer);
+      pollTimer = setInterval(async () => {
+        const sr = await fetch(`${API_BASE}/api/status/${d.job_id}`);
+        const st = await sr.json();
+        document.getElementById("barFill").style.width = (st.progress || 0) + "%";
+        document.getElementById("statusText").textContent = st.message || "";
+        if (st.status === "done") {
+          clearInterval(pollTimer);
+          btn.disabled = false; btn.textContent = "Generate Video";
+          const url = `${API_BASE}${st.download_url}`;
+          document.getElementById("videoPlayer").src = url;
+          document.getElementById("downloadLink").href = url;
+          document.getElementById("previewBox").style.display = "block";
+        } else if (st.status === "error") {
+          clearInterval(pollTimer);
+          btn.disabled = false; btn.textContent = "Generate Video";
+        }
+      }, 900);
+    }
+
+    renderLegs();
+  </script>
+</body>
+
+</html>
