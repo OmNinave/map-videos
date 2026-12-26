@@ -37,7 +37,7 @@ def pick_zoom_for_view(view_w_norm: float, out_w: int) -> int:
 
 
 class TileManager:
-    def __init__(self, cache_dir: str, mem_limit: int = 320):
+    def __init__(self, cache_dir: str, mem_limit: int = 48):
         self.cache_dir = cache_dir
         self.mem_limit = mem_limit
         self._mem = OrderedDict()

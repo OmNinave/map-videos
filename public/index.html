@@ -709,23 +709,41 @@
       }
 
       clearInterval(pollTimer);
+      let pollErrors = 0;
       pollTimer = setInterval(async () => {
-        const sr = await fetch(`${API_BASE}/api/status/${d.job_id}`);
-        const st = await sr.json();
-        document.getElementById("barFill").style.width = (st.progress || 0) + "%";
-        document.getElementById("statusText").textContent = st.message || "";
-        if (st.status === "done") {
-          clearInterval(pollTimer);
-          btn.disabled = false; btn.textContent = "Generate Video";
-          const url = `${API_BASE}${st.download_url}`;
-          document.getElementById("videoPlayer").src = url;
-          document.getElementById("downloadLink").href = url;
-          document.getElementById("previewBox").style.display = "block";
-        } else if (st.status === "error") {
-          clearInterval(pollTimer);
-          btn.disabled = false; btn.textContent = "Generate Video";
+        try {
+          const sr = await fetch(`${API_BASE}/api/status/${d.job_id}`);
+          if (sr.status === 404) {
+            clearInterval(pollTimer);
+            btn.disabled = false; btn.textContent = "Generate Video";
+            document.getElementById("statusText").textContent = "Server restarted during render (likely out of memory on free tier). Try 1080p or fewer legs.";
+            return;
+          }
+          if (!sr.ok) throw new Error(`HTTP ${sr.status}`);
+          pollErrors = 0;
+          const st = await sr.json();
+          document.getElementById("barFill").style.width = (st.progress || 0) + "%";
+          document.getElementById("statusText").textContent = st.message || "";
+          if (st.status === "done") {
+            clearInterval(pollTimer);
+            btn.disabled = false; btn.textContent = "Generate Video";
+            const url = `${API_BASE}${st.download_url}`;
+            document.getElementById("videoPlayer").src = url;
+            document.getElementById("downloadLink").href = url;
+            document.getElementById("previewBox").style.display = "block";
+          } else if (st.status === "error") {
+            clearInterval(pollTimer);
+            btn.disabled = false; btn.textContent = "Generate Video";
+          }
+        } catch (err) {
+          pollErrors++;
+          if (pollErrors >= 6) {
+            clearInterval(pollTimer);
+            btn.disabled = false; btn.textContent = "Generate Video";
+            document.getElementById("statusText").textContent = "Lost connection to render server. Please try again with 1080p.";
+          }
         }
-      }, 900);
+      }, 1000);
     }
 
     renderLegs();
