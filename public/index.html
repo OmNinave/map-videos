@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,7 +9,7 @@
       --bg: #0b0f17;
       --card: #131a27;
       --card-2: #192233;
-      --border: rgba(255, 255, 255, 0.09);
+      --border: rgba(255,255,255,0.09);
       --text: #f3f6fc;
       --muted: #93a1b8;
       --accent: #38bdf8;
@@ -18,13 +17,7 @@
       --danger: #f43f5e;
       --ok: #22c55e;
     }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
       background: radial-gradient(circle at top right, #162238 0%, var(--bg) 55%);
@@ -32,358 +25,134 @@
       min-height: 100vh;
       padding: 28px 18px 60px;
     }
-
-    .container {
-      max-width: 1120px;
-      margin: 0 auto;
-    }
-
+    .container { max-width: 1120px; margin: 0 auto; }
     header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 24px;
-      gap: 16px;
-      flex-wrap: wrap;
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 24px; gap: 16px; flex-wrap: wrap;
     }
-
-    .brand h1 {
-      font-size: 26px;
-      font-weight: 800;
-      letter-spacing: -0.4px;
-    }
-
-    .brand p {
-      color: var(--muted);
-      font-size: 14px;
-      margin-top: 4px;
-    }
-
+    .brand h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.4px; }
+    .brand p { color: var(--muted); font-size: 14px; margin-top: 4px; }
     .badge {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(99, 102, 241, 0.18));
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      color: #bae6fd;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
+      background: linear-gradient(135deg, rgba(56,189,248,0.18), rgba(99,102,241,0.18));
+      border: 1px solid rgba(56,189,248,0.35);
+      color: #bae6fd; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
     }
-
     .grid {
-      display: grid;
-      grid-template-columns: 1.35fr 0.9fr;
-      gap: 20px;
+      display: grid; grid-template-columns: 1.35fr 0.9fr; gap: 20px;
     }
-
-    @media (max-width: 900px) {
-      .grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.32);
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.32);
     }
-
-    .card h2 {
-      font-size: 16px;
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
+    .card h2 { font-size: 16px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
     .add-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr 130px auto;
-      gap: 10px;
-      margin-bottom: 14px;
+      display: grid; grid-template-columns: 1fr 1fr 130px auto; gap: 10px; margin-bottom: 14px;
     }
-
-    @media (max-width: 680px) {
-      .add-row {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .field {
-      position: relative;
-    }
-
-    input,
-    select {
-      width: 100%;
-      background: var(--card-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 14px;
-      outline: none;
+    @media (max-width: 680px) { .add-row { grid-template-columns: 1fr; } }
+    .field { position: relative; }
+    input, select {
+      width: 100%; background: var(--card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 14px; outline: none;
       transition: border-color .15s;
     }
-
-    input:focus,
-    select:focus {
-      border-color: var(--accent);
-    }
-
+    input:focus, select:focus { border-color: var(--accent); }
     .suggest {
-      position: absolute;
-      top: 100%;
-      left: 0;
-      right: 0;
-      z-index: 30;
-      background: #101724;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      margin-top: 4px;
-      max-height: 210px;
-      overflow-y: auto;
-      display: none;
-      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5);
+      position: absolute; top: 100%; left: 0; right: 0; z-index: 30;
+      background: #101724; border: 1px solid var(--border); border-radius: 10px;
+      margin-top: 4px; max-height: 210px; overflow-y: auto; display: none;
+      box-shadow: 0 14px 30px rgba(0,0,0,0.5);
     }
-
     .suggest div {
-      padding: 9px 12px;
-      font-size: 13px;
-      cursor: pointer;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      padding: 9px 12px; font-size: 13px; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.04);
     }
-
-    .suggest div:hover {
-      background: rgba(56, 189, 248, 0.14);
-    }
-
+    .suggest div:hover { background: rgba(56,189,248,0.14); }
     button {
-      border: none;
-      border-radius: 10px;
-      padding: 10px 16px;
-      font-weight: 700;
-      font-size: 14px;
-      cursor: pointer;
-      transition: transform .08s, opacity .15s;
+      border: none; border-radius: 10px; padding: 10px 16px;
+      font-weight: 700; font-size: 14px; cursor: pointer; transition: transform .08s, opacity .15s;
     }
-
-    button:active {
-      transform: scale(0.98);
-    }
-
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-primary {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff;
     }
-
     .btn-ghost {
-      background: var(--card-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      font-size: 12px;
-      padding: 7px 11px;
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border); font-size: 12px; padding: 7px 11px;
     }
-
-    .btn-danger {
-      background: rgba(244, 63, 94, 0.14);
-      color: #fda4af;
-      padding: 6px 9px;
-      font-size: 12px;
-    }
-
+    .btn-danger { background: rgba(244,63,94,0.14); color: #fda4af; padding: 6px 9px; font-size: 12px; }
     .legs-list {
-      max-height: 410px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      max-height: 410px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
       padding-right: 4px;
     }
-
     .leg-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      padding: 10px 12px;
-      border-radius: 11px;
-      font-size: 13.5px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--card-2); border: 1px solid var(--border);
+      padding: 10px 12px; border-radius: 11px; font-size: 13.5px;
       transition: transform .12s ease, border-color .12s ease, opacity .12s ease;
     }
-
-    .leg-item.dragging {
-      opacity: 0.45;
-      border-color: var(--accent);
-    }
-
-    .leg-item.drag-over-top {
-      border-top: 2px solid var(--accent);
-    }
-
-    .leg-item.drag-over-bottom {
-      border-bottom: 2px solid var(--accent);
-    }
-
+    .leg-item.dragging { opacity: 0.45; border-color: var(--accent); }
+    .leg-item.drag-over-top { border-top: 2px solid var(--accent); }
+    .leg-item.drag-over-bottom { border-bottom: 2px solid var(--accent); }
     .drag-handle {
-      cursor: grab;
-      color: var(--muted);
-      font-size: 15px;
-      user-select: none;
-      padding: 2px 4px;
-      line-height: 1;
-      letter-spacing: -1px;
+      cursor: grab; color: var(--muted); font-size: 15px; user-select: none;
+      padding: 2px 4px; line-height: 1; letter-spacing: -1px;
     }
-
-    .drag-handle:active {
-      cursor: grabbing;
-    }
-
+    .drag-handle:active { cursor: grabbing; }
     .insert-banner {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      color: #bae6fd;
-      font-size: 12.5px;
-      font-weight: 600;
-      padding: 7px 11px;
-      border-radius: 9px;
-      margin-bottom: 10px;
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
+      background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.35);
+      color: #bae6fd; font-size: 12.5px; font-weight: 600;
+      padding: 7px 11px; border-radius: 9px; margin-bottom: 10px;
     }
-
-    .insert-banner.show {
-      display: flex;
-    }
-
+    .insert-banner.show { display: flex; }
     .btn-insert {
-      background: rgba(56, 189, 248, 0.12);
-      color: #7dd3fc;
-      padding: 6px 8px;
-      font-size: 11.5px;
-      border: 1px solid rgba(56, 189, 248, 0.22);
+      background: rgba(56,189,248,0.12); color: #7dd3fc; padding: 6px 8px; font-size: 11.5px;
+      border: 1px solid rgba(56,189,248,0.22);
     }
-
-    .btn-insert:hover {
-      background: rgba(56, 189, 248, 0.22);
-    }
-
-    .leg-route {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .leg-idx {
-      color: var(--muted);
-      font-size: 12px;
-      width: 22px;
-    }
-
+    .btn-insert:hover { background: rgba(56,189,248,0.22); }
+    .leg-route { flex: 1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .leg-idx { color: var(--muted); font-size: 12px; width: 22px; }
     .mode-pill {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.14);
-      color: #7dd3fc;
-      text-transform: uppercase;
+      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      background: rgba(56,189,248,0.14); color: #7dd3fc; text-transform: uppercase;
     }
-
-    .leg-actions {
-      display: flex;
-      gap: 4px;
-    }
-
-    .settings-group {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    label {
-      font-size: 12px;
-      color: var(--muted);
-      display: block;
-      margin-bottom: 5px;
-      font-weight: 600;
-    }
-
-    .row-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .progress-wrap {
-      margin-top: 16px;
-      display: none;
-    }
-
+    .leg-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+    .settings-group { display: flex; flex-direction: column; gap: 12px; }
+    label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 5px; font-weight: 600; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .hint { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+    .progress-wrap { margin-top: 16px; display: none; }
     .bar-bg {
-      height: 10px;
-      background: var(--card-2);
-      border-radius: 999px;
-      overflow: hidden;
-      border: 1px solid var(--border);
+      height: 10px; background: var(--card-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--border);
     }
-
     .bar-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      transition: width .25s ease;
+      height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width .15s linear;
     }
-
-    .status-text {
-      font-size: 13px;
-      color: var(--muted);
-      margin-top: 8px;
+    .status-text { font-size: 13px; color: var(--muted); margin-top: 8px; }
+    .preview-box { margin-top: 16px; display: none; text-align: center; }
+    video, #liveCanvas {
+      width: 100%; max-height: 460px; border-radius: 12px; background: #000;
+      border: 1px solid var(--border); object-fit: contain;
     }
-
-    .preview-box {
-      margin-top: 16px;
-      display: none;
-      text-align: center;
-    }
-
-    video {
-      width: 100%;
-      max-height: 460px;
-      border-radius: 12px;
-      background: #000;
-      border: 1px solid var(--border);
-    }
-
+    #liveCanvas { display: none; margin-top: 12px; }
     .download-btn {
-      display: inline-block;
-      margin-top: 12px;
-      text-decoration: none;
-      background: var(--ok);
-      color: #052e16;
-      padding: 11px 20px;
-      border-radius: 10px;
-      font-weight: 800;
-      font-size: 14px;
+      display: inline-block; margin-top: 12px; text-decoration: none;
+      background: var(--ok); color: #052e16; padding: 11px 20px; border-radius: 10px;
+      font-weight: 800; font-size: 14px;
     }
   </style>
 </head>
-
 <body>
   <div class="container">
     <header>
       <div class="brand">
         <h1>RouteReel</h1>
-        <p>Turn your travel itinerary into a 4K animated satellite map video.</p>
+        <p>Turn your travel itinerary into a crisp animated satellite map video — rendered right in your browser.</p>
       </div>
-
+      <div class="badge">INSTANT BROWSER RENDER • NO SERVER WAIT</div>
     </header>
 
     <div class="grid">
@@ -435,57 +204,141 @@
             <div>
               <label>Resolution</label>
               <select id="resSelect">
-                <option value="4k" selected>4K UHD (2160×3840)</option>
-                <option value="1080p">Full HD (1080×1920)</option>
+                <option value="1080p" selected>Full HD (1080×1920)</option>
+                <option value="4k">4K UHD (2160×3840)</option>
               </select>
+              <div class="hint">1080p is best for phones; 4K for desktops.</div>
             </div>
             <div>
               <label>Frame Rate</label>
               <select id="fpsSelect">
-                <option value="30" selected>30 fps (Fast)</option>
+                <option value="30" selected>30 fps (Smooth)</option>
                 <option value="60">60 fps (Ultra Smooth)</option>
               </select>
             </div>
           </div>
           <div>
             <label>Speed (seconds per leg)</label>
-            <input id="speedInput" type="number" step="0.05" min="0.2" max="2.5" value="0.40" />
+            <input id="speedInput" type="number" step="0.05" min="0.25" max="2.5" value="0.65" />
           </div>
           <div>
             <label>Background Music (optional .mp3 / .wav)</label>
             <input id="audioInput" type="file" accept="audio/*" />
           </div>
-          <button class="btn-primary" style="width:100%;padding:13px;font-size:15px;margin-top:4px;"
-            onclick="generateVideo()" id="genBtn">
+          <button class="btn-primary" style="width:100%;padding:13px;font-size:15px;margin-top:4px;" onclick="generateVideo()" id="genBtn">
             Generate Video
           </button>
         </div>
 
         <div class="progress-wrap" id="progressWrap">
-          <div class="bar-bg">
-            <div class="bar-fill" id="barFill"></div>
-          </div>
+          <div class="bar-bg"><div class="bar-fill" id="barFill"></div></div>
           <div class="status-text" id="statusText">Starting...</div>
         </div>
 
+        <canvas id="liveCanvas"></canvas>
+
         <div class="preview-box" id="previewBox">
           <video id="videoPlayer" controls playsinline></video>
-          <a id="downloadLink" class="download-btn" href="#" download>Download MP4</a>
+          <a id="downloadLink" class="download-btn" href="#" download="routereel_video.mp4">Download Video</a>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="config.js"></script>
   <script>
-    const API_BASE = (window.API_BASE || "").replace(/\/+$/, "");
+    const TILE_URL = (z, y, x) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+    const COLORS = [
+      "#42d6f5", "#f5566b", "#ffa834", "#a878ff", "#7cf28c",
+      "#ffe052", "#f568c6", "#52e8c6", "#ff845c", "#84b2ff"
+    ];
+
     let legs = [];
     let selectedFrom = null;
     let selectedTo = null;
-    let pollTimer = null;
     let insertAtIndex = null;
     let editIndex = null;
     let dragSrcIndex = null;
+    let lastBlobUrl = null;
+    const tileCache = new Map();
+
+    // --- Direct browser geocoding (Open-Meteo -> Nominatim fallback) ---
+    async function geocodeQuery(q) {
+      q = (q || "").trim();
+      if (q.length < 2) return [];
+      try {
+        const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=en&format=json`);
+        if (r.ok) {
+          const d = await r.json();
+          if (d.results && d.results.length) {
+            return d.results.map(it => ({
+              name: it.name || q,
+              label: [...new Set([it.name, it.admin1, it.country].filter(Boolean))].join(", "),
+              lat: it.latitude,
+              lon: it.longitude,
+              country_code: (it.country_code || "IN").toUpperCase()
+            }));
+          }
+        }
+      } catch {}
+      try {
+        const r = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=jsonv2&limit=6&addressdetails=1`);
+        if (r.ok) {
+          const d = await r.json();
+          return d.map(it => {
+            const addr = it.address || {};
+            const name = it.name || addr.city || addr.town || q;
+            return {
+              name,
+              label: [...new Set([name, addr.state, addr.country].filter(Boolean))].join(", "),
+              lat: parseFloat(it.lat),
+              lon: parseFloat(it.lon),
+              country_code: (addr.country_code || "in").toUpperCase()
+            };
+          });
+        }
+      } catch {}
+      return [];
+    }
+
+    function setupAutocomplete(inputId, suggestId, onPick) {
+      const inp = document.getElementById(inputId);
+      const box = document.getElementById(suggestId);
+      let timer = null;
+      inp.addEventListener("input", () => {
+        onPick(null);
+        clearTimeout(timer);
+        const q = inp.value.trim();
+        if (q.length < 2) { box.style.display = "none"; return; }
+        timer = setTimeout(async () => {
+          const results = await geocodeQuery(q);
+          box.innerHTML = "";
+          if (!results.length) { box.style.display = "none"; return; }
+          results.forEach(item => {
+            const div = document.createElement("div");
+            div.textContent = item.label;
+            div.onclick = () => {
+              inp.value = item.name;
+              onPick(item);
+              box.style.display = "none";
+            };
+            box.appendChild(div);
+          });
+          box.style.display = "block";
+        }, 250);
+      });
+      document.addEventListener("click", (e) => {
+        if (!inp.contains(e.target) && !box.contains(e.target)) box.style.display = "none";
+      });
+    }
+
+    setupAutocomplete("fromInput", "fromSuggest", (v) => selectedFrom = v);
+    setupAutocomplete("toInput", "toSuggest", (v) => selectedTo = v);
+
+    async function resolvePlace(text, cached) {
+      if (cached) return cached;
+      const res = await geocodeQuery(text);
+      return res.length ? res[0] : null;
+    }
 
     function startEdit(idx) {
       cancelInsert();
@@ -505,15 +358,11 @@
     function startInsertAt(idx) {
       editIndex = null;
       insertAtIndex = idx;
-      const banner = document.getElementById("insertBanner");
-      const text = document.getElementById("insertBannerText");
-      const btn = document.getElementById("addLegBtn");
-      text.textContent = idx === 0
+      document.getElementById("insertBannerText").textContent = idx === 0
         ? "Inserting at position #1 (top of list)"
         : `Inserting between #${idx} and #${idx + 1}`;
-      banner.classList.add("show");
-      btn.textContent = "+ Insert";
-      // Pre-fill "From" with the previous leg's destination for convenience
+      document.getElementById("insertBanner").classList.add("show");
+      document.getElementById("addLegBtn").textContent = "+ Insert";
       if (idx > 0 && legs[idx - 1]) {
         const prev = legs[idx - 1];
         document.getElementById("fromInput").value = prev.to_name;
@@ -527,49 +376,6 @@
       editIndex = null;
       document.getElementById("insertBanner").classList.remove("show");
       document.getElementById("addLegBtn").textContent = "+ Add";
-    }
-
-    function setupAutocomplete(inputId, suggestId, onPick) {
-      const inp = document.getElementById(inputId);
-      const box = document.getElementById(suggestId);
-      let timer = null;
-      inp.addEventListener("input", () => {
-        onPick(null);
-        clearTimeout(timer);
-        const q = inp.value.trim();
-        if (q.length < 2) { box.style.display = "none"; return; }
-        timer = setTimeout(async () => {
-          const r = await fetch(`${API_BASE}/api/geocode?q=${encodeURIComponent(q)}`);
-          const d = await r.json();
-          box.innerHTML = "";
-          if (!d.results || !d.results.length) { box.style.display = "none"; return; }
-          d.results.forEach(item => {
-            const div = document.createElement("div");
-            div.textContent = item.label;
-            div.onclick = () => {
-              inp.value = item.name;
-              onPick(item);
-              box.style.display = "none";
-            };
-            box.appendChild(div);
-          });
-          box.style.display = "block";
-        }, 280);
-      });
-      document.addEventListener("click", (e) => {
-        if (!inp.contains(e.target) && !box.contains(e.target)) box.style.display = "none";
-      });
-    }
-
-    setupAutocomplete("fromInput", "fromSuggest", (v) => selectedFrom = v);
-    setupAutocomplete("toInput", "toSuggest", (v) => selectedTo = v);
-
-    async function resolvePlace(text, cached) {
-      if (cached) return cached;
-      const r = await fetch(`${API_BASE}/api/geocode?q=${encodeURIComponent(text)}`);
-      const d = await r.json();
-      if (d.results && d.results.length) return d.results[0];
-      return null;
     }
 
     async function addLeg() {
@@ -594,7 +400,6 @@
       } else {
         legs.push(newLeg);
       }
-      // Carry destination forward as next "From" for fast trip entry!
       document.getElementById("fromInput").value = t.name;
       selectedFrom = t;
       document.getElementById("toInput").value = "";
@@ -647,21 +452,16 @@
         });
         el.addEventListener("dragend", () => {
           el.classList.remove("dragging");
-          document.querySelectorAll(".leg-item").forEach(item => {
-            item.classList.remove("drag-over-top", "drag-over-bottom");
-          });
+          document.querySelectorAll(".leg-item").forEach(item => item.classList.remove("drag-over-top", "drag-over-bottom"));
         });
         el.addEventListener("dragover", (e) => {
           e.preventDefault();
-          e.dataTransfer.dropEffect = "move";
           const rect = el.getBoundingClientRect();
           const isTop = (e.clientY - rect.top) < rect.height / 2;
           el.classList.toggle("drag-over-top", isTop);
           el.classList.toggle("drag-over-bottom", !isTop);
         });
-        el.addEventListener("dragleave", () => {
-          el.classList.remove("drag-over-top", "drag-over-bottom");
-        });
+        el.addEventListener("dragleave", () => el.classList.remove("drag-over-top", "drag-over-bottom"));
         el.addEventListener("drop", (e) => {
           e.preventDefault();
           el.classList.remove("drag-over-top", "drag-over-bottom");
@@ -679,75 +479,497 @@
       });
     }
 
-    renderLegs();
+    // --- Math & Map Helpers ---
+    function latlonToWorld(lat, lon) {
+      lat = Math.max(-85.0511, Math.min(85.0511, lat));
+      const rad = lat * Math.PI / 180;
+      const x = (lon + 180) / 360;
+      const y = (1 - Math.asinh(Math.tan(rad)) / Math.PI) / 2;
+      return [x, y];
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const p1 = lat1 * Math.PI / 180, p2 = lat2 * Math.PI / 180;
+      const dp = (lat2 - lat1) * Math.PI / 180, dl = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(a));
+    }
+
+    function smoothstep(t) {
+      t = Math.max(0, Math.min(1, t));
+      return t * t * (3 - 2 * t);
+    }
+
+    function bezierPoints(p0, p2, bendSign = 1, bendMag = 0.2, n = 56) {
+      const mx = (p0[0] + p2[0]) / 2, my = (p0[1] + p2[1]) / 2;
+      const dx = p2[0] - p0[0], dy = p2[1] - p0[1];
+      const dist = Math.hypot(dx, dy);
+      if (dist < 1e-6) return [p0, p2];
+      const nx = -dy / dist, ny = dx / dist;
+      const cx = mx + nx * dist * bendMag * bendSign;
+      const cy = my + ny * dist * bendMag * bendSign;
+      const pts = [];
+      for (let i = 0; i <= n; i++) {
+        const t = i / n;
+        pts.push([
+          (1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * cx + t ** 2 * p2[0],
+          (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * cy + t ** 2 * p2[1]
+        ]);
+      }
+      return pts;
+    }
+
+    function loadTile(z, x, y) {
+      const n = 1 << z;
+      const wx = ((x % n) + n) % n;
+      if (y < 0 || y >= n) return Promise.resolve(null);
+      const key = `${z}/${y}/${wx}`;
+      if (tileCache.has(key)) return Promise.resolve(tileCache.get(key));
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => { tileCache.set(key, img); resolve(img); };
+        img.onerror = () => resolve(null);
+        img.src = TILE_URL(z, y, wx);
+      });
+    }
+
+    async function prefetchTilesForBbox(minX, minY, maxX, maxY, z, onProgress) {
+      const n = 1 << z;
+      const tx0 = Math.max(0, Math.floor(minX * n));
+      const tx1 = Math.min(n - 1, Math.floor(maxX * n));
+      const ty0 = Math.max(0, Math.floor(minY * n));
+      const ty1 = Math.min(n - 1, Math.floor(maxY * n));
+      const jobs = [];
+      for (let ty = ty0; ty <= ty1; ty++) {
+        for (let tx = tx0; tx <= tx1; tx++) {
+          jobs.push([z, tx, ty]);
+        }
+      }
+      let done = 0;
+      const batchSize = 8;
+      for (let i = 0; i < jobs.length; i += batchSize) {
+        const batch = jobs.slice(i, i + batchSize);
+        await Promise.all(batch.map(([zz, xx, yy]) => loadTile(zz, xx, yy)));
+        done += batch.length;
+        if (onProgress) onProgress(Math.min(done, jobs.length), jobs.length);
+      }
+    }
+
+    function drawMapViewport(ctx, cx, cy, viewW, W, H, z) {
+      ctx.fillStyle = "#0b1a2e";
+      ctx.fillRect(0, 0, W, H);
+      const aspect = H / W;
+      const viewH = viewW * aspect;
+      const worldPx = 256 * (1 << z);
+      const leftPx = (cx - viewW / 2) * worldPx;
+      const topPx = (cy - viewH / 2) * worldPx;
+      const scale = W / (viewW * worldPx);
+
+      const tx0 = Math.floor(leftPx / 256);
+      const tx1 = Math.floor((leftPx + viewW * worldPx) / 256);
+      const ty0 = Math.floor(topPx / 256);
+      const ty1 = Math.floor((topPx + viewH * worldPx) / 256);
+      const n = 1 << z;
+
+      ctx.save();
+      ctx.filter = "contrast(1.08) saturate(1.14) brightness(0.92)";
+      for (let ty = ty0; ty <= ty1; ty++) {
+        for (let tx = tx0; tx <= tx1; tx++) {
+          const wx = ((tx % n) + n) % n;
+          const img = tileCache.get(`${z}/${ty}/${wx}`);
+          if (img) {
+            const dx = (tx * 256 - leftPx) * scale;
+            const dy = (ty * 256 - topPx) * scale;
+            const dw = 256 * scale + 0.8;
+            ctx.drawImage(img, dx, dy, dw, dw);
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+    }
+
+    function drawFlag(ctx, x, y, w, h, cc) {
+      if ((cc || "IN").toUpperCase() === "IN") {
+        const s1 = h / 3;
+        ctx.fillStyle = "#ff9933"; ctx.fillRect(x, y, w, s1);
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(x, y + s1, w, s1);
+        ctx.fillStyle = "#138808"; ctx.fillRect(x, y + s1 * 2, w, h - s1 * 2);
+        ctx.fillStyle = "#000080";
+        ctx.beginPath();
+        ctx.arc(x + w / 2, y + h / 2, Math.max(1.5, h * 0.14), 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = "#374151";
+        drawRoundRect(ctx, x, y, w, h, Math.max(2, h * 0.2));
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = `700 ${Math.round(h * 0.62)}px "Segoe UI", system-ui, sans-serif`;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText((cc || "").slice(0, 2).toUpperCase(), x + w / 2, y + h / 2 + 0.5);
+      }
+    }
+
+    function drawLabelPill(ctx, text, sx, sy, s, W, H, cc, alpha = 0.94, offset = [10, -14]) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const fontSize = Math.round(18 * s);
+      ctx.font = `700 ${fontSize}px "Segoe UI", system-ui, sans-serif`;
+      const tw = ctx.measureText(text).width;
+      const flagW = 20 * s, flagH = 14 * s;
+      const padX = 8 * s, padY = 5 * s, gap = 6 * s;
+      const pw = padX * 2 + flagW + gap + tw;
+      const ph = Math.max(fontSize, flagH) + padY * 2;
+      let px = sx + offset[0] * s;
+      let py = sy + offset[1] * s;
+      px = Math.max(14 * s, Math.min(W - pw - 14 * s, px));
+      py = Math.max(155 * s, Math.min(H - ph - 24 * s, py));
+
+      ctx.fillStyle = "rgba(22, 25, 31, 0.92)";
+      ctx.strokeStyle = "rgba(255,255,255,0.16)";
+      ctx.lineWidth = Math.max(1, s * 0.8);
+      drawRoundRect(ctx, px, py, pw, ph, 7 * s);
+      ctx.fill(); ctx.stroke();
+
+      drawFlag(ctx, px + padX, py + (ph - flagH) / 2, flagW, flagH, cc);
+      ctx.fillStyle = "#fff";
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(text, px + padX + flagW + gap, py + ph / 2 + 0.5);
+      ctx.restore();
+    }
+
+    function drawPointer(ctx, sx, sy, angle, color, size) {
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(angle);
+      ctx.fillStyle = color + "55";
+      ctx.beginPath(); ctx.arc(0, 0, size * 1.15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(1.5, size * 0.1);
+      ctx.beginPath();
+      ctx.moveTo(size * 1.18, 0);
+      ctx.lineTo(-size * 0.86, -size * 0.72);
+      ctx.lineTo(-size * 0.34, 0);
+      ctx.lineTo(-size * 0.86, size * 0.72);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    function pickMimeType() {
+      const candidates = [
+        "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+        "video/mp4",
+        "video/webm;codecs=vp9,opus",
+        "video/webm;codecs=vp8,opus",
+        "video/webm"
+      ];
+      return candidates.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
+    }
 
     async function generateVideo() {
       if (!legs.length) return alert("Add at least one trip leg first!");
       const btn = document.getElementById("genBtn");
-      btn.disabled = true;
-      btn.textContent = "Rendering...";
-      document.getElementById("progressWrap").style.display = "block";
-      document.getElementById("previewBox").style.display = "none";
-      document.getElementById("barFill").style.width = "2%";
-      document.getElementById("statusText").textContent = "Submitting render job...";
+      const progressWrap = document.getElementById("progressWrap");
+      const barFill = document.getElementById("barFill");
+      const statusText = document.getElementById("statusText");
+      const previewBox = document.getElementById("previewBox");
+      const canvas = document.getElementById("liveCanvas");
 
-      const fd = new FormData();
-      fd.append("legs_json", JSON.stringify(legs));
-      fd.append("title", document.getElementById("titleInput").value);
-      fd.append("resolution", document.getElementById("resSelect").value);
-      fd.append("fps", document.getElementById("fpsSelect").value);
-      fd.append("seconds_per_leg", document.getElementById("speedInput").value);
+      btn.disabled = true; btn.textContent = "Preparing...";
+      progressWrap.style.display = "block";
+      previewBox.style.display = "none";
+      canvas.style.display = "block";
+      barFill.style.width = "3%";
+      statusText.textContent = "Calculating route & curved arcs...";
+
+      const res = document.getElementById("resSelect").value;
+      const W = res === "4k" ? 2160 : 1080;
+      const H = res === "4k" ? 3840 : 1920;
+      const fps = parseInt(document.getElementById("fpsSelect").value, 10) || 30;
+      const secPerLeg = Math.max(0.25, parseFloat(document.getElementById("speedInput").value) || 0.65);
+      const finaleSec = 2.6;
+      const title = document.getElementById("titleInput").value || "";
+      const s = W / 720;
+      const aspect = H / W;
+
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+
+      // Prepare legs
+      const pairCounts = {};
+      let cumKm = 0;
+      const allX = [], allY = [];
+      const legsData = legs.map((l, i) => {
+        const p0 = latlonToWorld(l.from_lat, l.from_lon);
+        const p2 = latlonToWorld(l.to_lat, l.to_lon);
+        allX.push(p0[0], p2[0]); allY.push(p0[1], p2[1]);
+        const km = haversineKm(l.from_lat, l.from_lon, l.to_lat, l.to_lon);
+        cumKm += km;
+        const key = [l.from_name, l.to_name].sort().join("|");
+        const cnt = pairCounts[key] || 0;
+        pairCounts[key] = cnt + 1;
+        const bendSign = cnt % 2 === 0 ? 1 : -1;
+        const bendMag = 0.16 + Math.floor(cnt / 2) * 0.08;
+        const pts = bezierPoints(p0, p2, bendSign, bendMag, 56);
+        const distN = Math.hypot(p2[0] - p0[0], p2[1] - p0[1]);
+        return {
+          src: l.from_name, dst: l.to_name,
+          srcCc: l.from_cc || "IN", dstCc: l.to_cc || "IN",
+          mode: l.mode || "Car",
+          p0, p2, pts, km,
+          cumStart: cumKm - km,
+          color: COLORS[i % COLORS.length],
+          camX: (p0[0] + p2[0]) / 2,
+          camY: (p0[1] + p2[1]) / 2,
+          viewW: Math.max(0.012, Math.min(0.18, distN * 2.1 + 0.014))
+        };
+      });
+
+      const minX = Math.min(...allX), maxX = Math.max(...allX);
+      const minY = Math.min(...allY), maxY = Math.max(...allY);
+      const spanX = Math.max(0.015, maxX - minX);
+      const spanY = Math.max(0.015, maxY - minY);
+      const finCamX = (minX + maxX) / 2;
+      const finCamY = (minY + maxY) / 2 - spanY * 0.06;
+      const finViewW = Math.max(spanX * 1.48, (spanY * 1.48) / aspect);
+
+      const tileZ = Math.max(5, Math.min(7, Math.ceil(Math.log2(W / (256 * finViewW)))));
+      const padX = finViewW * 0.35, padY = finViewW * aspect * 0.35;
+      statusText.textContent = `Loading satellite tiles (zoom ${tileZ})...`;
+      await prefetchTilesForBbox(
+        Math.max(0, finCamX - finViewW / 2 - padX),
+        Math.max(0, finCamY - finViewW * aspect / 2 - padY),
+        Math.min(1, finCamX + finViewW / 2 + padX),
+        Math.min(1, finCamY + finViewW * aspect / 2 + padY),
+        tileZ,
+        (d, t) => {
+          barFill.style.width = `${5 + Math.round(18 * d / Math.max(1, t))}%`;
+          statusText.textContent = `Loading satellite tiles (${d}/${t})...`;
+        }
+      );
+
+      // Unique places for finale labels
+      const uniquePlaces = [];
+      const seenP = new Set();
+      legsData.forEach(ld => {
+        [[ld.src, ld.p0, ld.srcCc], [ld.dst, ld.p2, ld.dstCc]].forEach(([nm, pt, cc]) => {
+          if (!seenP.has(nm)) { seenP.add(nm); uniquePlaces.push([nm, pt, cc]); }
+        });
+      });
+
+      // Setup MediaRecorder (+ optional audio)
+      const stream = canvas.captureStream(fps);
+      let audioCtx = null, audioEl = null;
       const audioFile = document.getElementById("audioInput").files[0];
-      if (audioFile) fd.append("audio", audioFile);
-
-      const r = await fetch(`${API_BASE}/api/render`, { method: "POST", body: fd });
-      const d = await r.json();
-      if (!r.ok) {
-        btn.disabled = false; btn.textContent = "Generate Video";
-        document.getElementById("statusText").textContent = d.detail || "Failed to start.";
-        return;
+      if (audioFile) {
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          audioEl = new Audio(URL.createObjectURL(audioFile));
+          audioEl.loop = true;
+          const srcNode = audioCtx.createMediaElementSource(audioEl);
+          const destNode = audioCtx.createMediaStreamDestination();
+          srcNode.connect(destNode);
+          destNode.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+          await audioEl.play();
+        } catch {}
       }
 
-      clearInterval(pollTimer);
-      let pollErrors = 0;
-      pollTimer = setInterval(async () => {
-        try {
-          const sr = await fetch(`${API_BASE}/api/status/${d.job_id}`);
-          if (sr.status === 404) {
-            clearInterval(pollTimer);
-            btn.disabled = false; btn.textContent = "Generate Video";
-            document.getElementById("statusText").textContent = "Server restarted during render (likely out of memory on free tier). Try 1080p or fewer legs.";
-            return;
+      const mimeType = pickMimeType();
+      const recorder = new MediaRecorder(stream, {
+        mimeType: mimeType || undefined,
+        videoBitsPerSecond: res === "4k" ? 18_000_000 : 8_000_000
+      });
+      const chunks = [];
+      recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+      const stopped = new Promise(resolve => { recorder.onstop = resolve; });
+
+      btn.textContent = "Recording...";
+      recorder.start();
+
+      const totalLegMs = legsData.length * secPerLeg * 1000;
+      const totalMs = totalLegMs + finaleSec * 1000;
+      let camX = legsData[0].camX, camY = legsData[0].camY, viewW = legsData[0].viewW;
+      const startTime = performance.now();
+
+      await new Promise((resolve) => {
+        function frameLoop(now) {
+          const elapsed = now - startTime;
+          const inFinale = elapsed >= totalLegMs;
+          let curLeg = legsData[0], tLeg = 0, displayKm = 0, activeCount = 0;
+
+          if (!inFinale) {
+            const legIdx = Math.min(legsData.length - 1, Math.floor(elapsed / (secPerLeg * 1000)));
+            const sub = (elapsed - legIdx * secPerLeg * 1000) / (secPerLeg * 1000);
+            tLeg = smoothstep(sub);
+            curLeg = legsData[legIdx];
+            camX += (curLeg.camX - camX) * 0.14;
+            camY += (curLeg.camY - camY) * 0.14;
+            viewW += (curLeg.viewW - viewW) * 0.10;
+            displayKm = curLeg.cumStart + curLeg.km * tLeg;
+            activeCount = legIdx;
+          } else {
+            const finT = smoothstep((elapsed - totalLegMs) / Math.max(1, finaleSec * 700));
+            camX += (finCamX - camX) * (0.06 + 0.12 * finT);
+            camY += (finCamY - camY) * (0.06 + 0.12 * finT);
+            viewW += (finViewW - viewW) * (0.06 + 0.12 * finT);
+            displayKm = cumKm;
+            activeCount = legsData.length;
           }
-          if (!sr.ok) throw new Error(`HTTP ${sr.status}`);
-          pollErrors = 0;
-          const st = await sr.json();
-          document.getElementById("barFill").style.width = (st.progress || 0) + "%";
-          document.getElementById("statusText").textContent = st.message || "";
-          if (st.status === "done") {
-            clearInterval(pollTimer);
-            btn.disabled = false; btn.textContent = "Generate Video";
-            const url = `${API_BASE}${st.download_url}`;
-            document.getElementById("videoPlayer").src = url;
-            document.getElementById("downloadLink").href = url;
-            document.getElementById("previewBox").style.display = "block";
-          } else if (st.status === "error") {
-            clearInterval(pollTimer);
-            btn.disabled = false; btn.textContent = "Generate Video";
+
+          drawMapViewport(ctx, camX, camY, viewW, W, H, tileZ);
+
+          const viewH = viewW * aspect;
+          const left = camX - viewW / 2, top = camY - viewH / 2;
+          const toScreen = (pt) => [((pt[0] - left) / viewW) * W, ((pt[1] - top) / viewH) * H];
+
+          // Completed arcs
+          ctx.lineCap = "round"; ctx.lineJoin = "round";
+          for (let i = 0; i < activeCount; i++) {
+            const l = legsData[i];
+            ctx.strokeStyle = l.color + "d8";
+            ctx.lineWidth = Math.max(2, 3 * s);
+            ctx.beginPath();
+            l.pts.forEach((p, idx) => {
+              const [sx, sy] = toScreen(p);
+              if (idx === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+            });
+            ctx.stroke();
           }
-        } catch (err) {
-          pollErrors++;
-          if (pollErrors >= 6) {
-            clearInterval(pollTimer);
-            btn.disabled = false; btn.textContent = "Generate Video";
-            document.getElementById("statusText").textContent = "Lost connection to render server. Please try again with 1080p.";
+
+          // Visited dots
+          const dots = new Map();
+          for (let i = 0; i < activeCount; i++) {
+            dots.set(legsData[i].src, legsData[i].p0);
+            dots.set(legsData[i].dst, legsData[i].p2);
+          }
+          ctx.fillStyle = "rgba(255,255,255,0.96)";
+          dots.forEach((pt) => {
+            const [sx, sy] = toScreen(pt);
+            ctx.beginPath(); ctx.arc(sx, sy, Math.max(3, 4.2 * s), 0, Math.PI * 2); ctx.fill();
+          });
+
+          if (!inFinale) {
+            const maxI = Math.max(1, Math.floor(tLeg * (curLeg.pts.length - 1)));
+            ctx.strokeStyle = curLeg.color + "55";
+            ctx.lineWidth = Math.max(4, 9 * s);
+            ctx.beginPath();
+            for (let i = 0; i <= maxI; i++) {
+              const [sx, sy] = toScreen(curLeg.pts[i]);
+              if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+            }
+            ctx.stroke();
+
+            ctx.strokeStyle = curLeg.color;
+            ctx.lineWidth = Math.max(2, 4.2 * s);
+            ctx.stroke();
+
+            const curS = toScreen(curLeg.pts[maxI]);
+            const prevS = toScreen(curLeg.pts[Math.max(0, maxI - 1)]);
+            const ang = Math.atan2(curS[1] - prevS[1], curS[0] - prevS[0]);
+            drawPointer(ctx, curS[0], curS[1], ang, curLeg.color, 18 * s);
+
+            const srcS = toScreen(curLeg.p0), dstS = toScreen(curLeg.p2);
+            drawLabelPill(ctx, curLeg.src, srcS[0], srcS[1], s, W, H, curLeg.srcCc, 0.90, [10, 10]);
+            drawLabelPill(ctx, curLeg.dst, dstS[0], dstS[1], s, W, H, curLeg.dstCc, 0.97, [10, -34]);
+
+            // Mode pill
+            const modeTxt = curLeg.mode.toUpperCase();
+            ctx.font = `700 ${Math.round(18 * s)}px "Segoe UI", system-ui, sans-serif`;
+            const mw = ctx.measureText(modeTxt).width;
+            const mh = 18 * s;
+            const mx = (W - mw) / 2, my = H - 88 * s;
+            ctx.fillStyle = "rgba(20, 22, 28, 0.86)";
+            ctx.strokeStyle = "rgba(255,255,255,0.16)";
+            ctx.lineWidth = Math.max(1, s);
+            drawRoundRect(ctx, mx - 18 * s, my - 8 * s, mw + 36 * s, mh + 18 * s, 20 * s);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText(modeTxt, W / 2, my + mh / 2 + 1 * s);
+          } else {
+            const la = smoothstep((elapsed - totalLegMs) / 700);
+            if (la > 0.05) {
+              const placed = [];
+              for (const [nm, pt, cc] of uniquePlaces) {
+                const [sx, sy] = toScreen(pt);
+                if (placed.every(([px, py]) => Math.hypot(sx - px, sy - py) > 68 * s)) {
+                  drawLabelPill(ctx, nm, sx, sy, s, W, H, cc, la, [10, -14]);
+                  placed.push([sx, sy]);
+                }
+                if (placed.length >= 12) break;
+              }
+            }
+          }
+
+          // Top vignette
+          const grad = ctx.createLinearGradient(0, 0, 0, 220 * s);
+          grad.addColorStop(0, "rgba(8,12,18,0.68)");
+          grad.addColorStop(1, "rgba(8,12,18,0)");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, W, 220 * s);
+
+          // Header + km counter
+          ctx.textAlign = "center"; ctx.textBaseline = "top";
+          if (title) {
+            ctx.font = `700 ${Math.round(34 * s)}px "Segoe UI", system-ui, sans-serif`;
+            ctx.fillStyle = "rgba(0,0,0,0.65)";
+            ctx.fillText(title, W / 2 + 2 * s, 74 * s);
+            ctx.fillStyle = "#fff";
+            ctx.fillText(title, W / 2, 72 * s);
+          }
+          const kmText = `${Math.round(displayKm).toLocaleString()} km`;
+          ctx.font = `800 ${Math.round(54 * s)}px "Segoe UI", system-ui, sans-serif`;
+          ctx.fillStyle = "rgba(0,0,0,0.7)";
+          ctx.fillText(kmText, W / 2 + 2 * s, 122 * s);
+          ctx.fillStyle = "#fff";
+          ctx.fillText(kmText, W / 2, 120 * s);
+
+          const pct = Math.min(99, 23 + Math.round(75 * elapsed / totalMs));
+          barFill.style.width = `${pct}%`;
+          statusText.textContent = inFinale ? "Rendering finale overview..." : `Rendering ${res.toUpperCase()} in browser... ${Math.round(elapsed / 1000)}s / ${Math.round(totalMs / 1000)}s`;
+
+          if (elapsed < totalMs) {
+            requestAnimationFrame(frameLoop);
+          } else {
+            resolve();
           }
         }
-      }, 1000);
+        requestAnimationFrame(frameLoop);
+      });
+
+      recorder.stop();
+      await stopped;
+      if (audioEl) { audioEl.pause(); audioEl.src = ""; }
+      if (audioCtx) { audioCtx.close().catch(() => {}); }
+
+      const isMp4 = (mimeType || "").includes("mp4");
+      const ext = isMp4 ? "mp4" : "webm";
+      const blob = new Blob(chunks, { type: mimeType || "video/webm" });
+      if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
+      lastBlobUrl = URL.createObjectURL(blob);
+
+      canvas.style.display = "none";
+      const player = document.getElementById("videoPlayer");
+      player.src = lastBlobUrl;
+      const dl = document.getElementById("downloadLink");
+      dl.href = lastBlobUrl;
+      dl.download = `routereel_${res}.${ext}`;
+      dl.textContent = `Download Video (.${ext.toUpperCase()})`;
+      previewBox.style.display = "block";
+      barFill.style.width = "100%";
+      statusText.textContent = `Done! Total distance: ${Math.round(cumKm).toLocaleString()} km (${(blob.size / (1024 * 1024)).toFixed(1)} MB)`;
+      btn.disabled = false; btn.textContent = "Generate Video";
     }
 
     renderLegs();
   </script>
 </body>
-
 </html>
