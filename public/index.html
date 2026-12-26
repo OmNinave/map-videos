@@ -802,12 +802,12 @@
 
       await new Promise((resolve) => {
         function frameLoop(now) {
-          const elapsed = now - startTime;
+          const elapsed = Math.max(0, now - startTime);
           const inFinale = elapsed >= totalLegMs;
           let curLeg = legsData[0], tLeg = 0, displayKm = 0, activeCount = 0;
 
           if (!inFinale) {
-            const legIdx = Math.min(legsData.length - 1, Math.floor(elapsed / (secPerLeg * 1000)));
+            const legIdx = Math.max(0, Math.min(legsData.length - 1, Math.floor(elapsed / (secPerLeg * 1000))));
             const sub = (elapsed - legIdx * secPerLeg * 1000) / (secPerLeg * 1000);
             tLeg = smoothstep(sub);
             curLeg = legsData[legIdx];
