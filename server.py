@@ -38,16 +38,78 @@ def index():
 
 @app.get("/api/geocode")
 def geocode(q: str):
-    """Free OpenStreetMap Photon autocomplete (no API key required)."""
+    """Multi-provider free geocoding (Open-Meteo -> Nominatim -> Photon), no API key required."""
     q = (q or "").strip()
     if len(q) < 2:
         return {"results": []}
+
+    errors = []
+    # 1. Open-Meteo Geocoding (very fast, reliable on cloud hosts)
+    try:
+        r = requests.get(
+            "https://geocoding-api.open-meteo.com/v1/search",
+            params={"name": q, "count": 6, "language": "en", "format": "json"},
+            headers={"User-Agent": "RouteReel/1.0"},
+            timeout=8,
+        )
+        r.raise_for_status()
+        data = r.json()
+        results = []
+        for item in data.get("results", []):
+            name = item.get("name") or q
+            state = item.get("admin1") or ""
+            country = item.get("country") or ""
+            cc = (item.get("country_code") or "IN").upper()
+            label_parts = [p for p in [name, state, country] if p]
+            results.append({
+                "name": name,
+                "label": ", ".join(dict.fromkeys(label_parts)),
+                "lat": item["latitude"],
+                "lon": item["longitude"],
+                "country_code": cc,
+            })
+        if results:
+            return {"results": results}
+    except Exception as e:
+        errors.append(f"open-meteo: {e}")
+
+    # 2. OpenStreetMap Nominatim fallback
+    try:
+        r = requests.get(
+            "https://nominatim.openstreetmap.org/search",
+            params={"q": q, "format": "jsonv2", "limit": 6, "addressdetails": 1},
+            headers={"User-Agent": "RouteReel/1.0 (https://map-route-reel.netlify.app)"},
+            timeout=8,
+        )
+        r.raise_for_status()
+        data = r.json()
+        results = []
+        for item in data:
+            addr = item.get("address", {})
+            name = item.get("name") or addr.get("city") or addr.get("town") or q
+            state = addr.get("state") or ""
+            country = addr.get("country") or ""
+            cc = (addr.get("country_code") or "in").upper()
+            label_parts = [p for p in [name, state, country] if p]
+            results.append({
+                "name": name,
+                "label": ", ".join(dict.fromkeys(label_parts)),
+                "lat": float(item["lat"]),
+                "lon": float(item["lon"]),
+                "country_code": cc,
+            })
+        if results:
+            return {"results": results}
+    except Exception as e:
+        errors.append(f"nominatim: {e}")
+
+    # 3. Photon fallback
     try:
         r = requests.get(
             "https://photon.komoot.io/api/",
             params={"q": q, "limit": 6},
             headers={"User-Agent": "RouteReel/1.0"},
-            timeout=10,
+            timeout=8,
         )
         r.raise_for_status()
         data = r.json()
@@ -69,7 +131,9 @@ def geocode(q: str):
             })
         return {"results": results}
     except Exception as e:
-        return {"results": [], "error": str(e)}
+        errors.append(f"photon: {e}")
+
+    return {"results": [], "error": " | ".join(errors)}
 
 
 def _run_render_job(job_id: str, legs, title, resolution, fps, seconds_per_leg, audio_path):
